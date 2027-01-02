@@ -77,3 +77,8 @@ No new project icon has been created yet.
 - Виправлення ізоляції тегів адаптовано з PR #2125 NineOfGaming; зазначення JEI/mezz збережено в коді.
 
 Розробка змін форку, перекладів та документації здійснюється із суттєвою допомогою генеративного ШІ. Оригінальне авторство та ліцензійні повідомлення збережені. Проєкт не є офіційною версією REI та не заявляє про схвалення його автора.
+
+
+### Icon / Іконка
+
+The bundled in-game icon is AI-assisted pixel art generated programmatically for this fork. It is not intended for use as a Modrinth project-page image. / Вбудовану ігрову піксельну іконку створено програмно за допомогою ШІ для цього форку. Вона не призначена для сторінки проєкту на Modrinth.

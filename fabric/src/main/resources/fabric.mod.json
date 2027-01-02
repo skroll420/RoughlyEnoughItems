@@ -268,5 +268,6 @@
   },
   "breaks": {
     "roughlyenoughitems": "*"
-  }
+  },
+  "icon": "assets/drimsrecipes/icon.png"
 }

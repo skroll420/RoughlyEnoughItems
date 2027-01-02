@@ -12,6 +12,43 @@
 
 </div>
 
+<a name="gallery"></a>
+
+## Gallery · Галерея
+
+Click a screenshot to view it at full size. · Натисніть на знімок, щоб відкрити його в повному розмірі.
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/screenshots/01-copper.png"><img src="docs/screenshots/01-copper.png" width="100%" alt="Copper blocks, tools and ingot recipes · Мідні блоки, інструменти й рецепти зі зливками"></a>
+      <br>
+      <strong>Explore copper recipes</strong><br>
+      Рецепти з мідними зливками
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/screenshots/02-diamonds.png"><img src="docs/screenshots/02-diamonds.png" width="100%" alt="Crafting recipes that use diamonds · Рецепти з діамантами"></a>
+      <br>
+      <strong>Press <kbd>U</kbd> to see what diamonds can make</strong><br>
+      Натисніть <kbd>U</kbd>, щоб побачити, що можна зробити з діамантів
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/screenshots/03-inventory.png"><img src="docs/screenshots/03-inventory.png" width="100%" alt="Inventory search results for diamond · Результати пошуку діамантів в інвентарі"></a>
+      <br>
+      <strong>Search without leaving your inventory</strong><br>
+      Шукайте предмети прямо в інвентарі
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/screenshots/04-pickaxe.png"><img src="docs/screenshots/04-pickaxe.png" width="100%" alt="Three diamonds and two sticks in a crafting grid · Три діаманти й дві палиці в сітці крафту"></a>
+      <br>
+      <strong>Press <kbd>R</kbd> to see the diamond pickaxe recipe</strong><br>
+      Натисніть <kbd>R</kbd>, щоб побачити рецепт діамантової кирки
+    </td>
+  </tr>
+</table>
+
 ---
 
 ## English
@@ -20,7 +57,7 @@
 
 This Fabric fork of [Roughly Enough Items](https://github.com/shedaniel/RoughlyEnoughItems) loads recipes on your client by default. You can browse crafting and brewing recipes even when the server doesn't have Drim's Recipes installed.
 
-[Install](#installation) · [Search and controls](#search-and-controls) · [Multiplayer](#multiplayer) · [Item grants](#item-grants) · [Build and credits](#build-and-credits)
+[Gallery](#gallery) · [Install](#installation) · [Search and controls](#search-and-controls) · [Multiplayer](#multiplayer) · [Item grants](#item-grants) · [Build and credits](#build-and-credits)
 
 ### Installation
 
@@ -89,7 +126,7 @@ Run `./gradlew :fabric:build :runtime:test` with Java 25, or `gradlew.bat :fabri
 
 Цей форк [Roughly Enough Items](https://github.com/shedaniel/RoughlyEnoughItems) для Fabric за замовчуванням завантажує рецепти на вашому клієнті. Ви можете переглядати рецепти крафту й зіллєваріння, навіть якщо на сервері немає Drim's Recipes.
 
-[Встановлення](#встановлення) · [Пошук і керування](#пошук-і-керування) · [Гра на сервері](#гра-на-сервері) · [Видача предметів](#видача-предметів) · [Збірка й авторство](#збірка-й-авторство)
+[Галерея](#gallery) · [Встановлення](#встановлення) · [Пошук і керування](#пошук-і-керування) · [Гра на сервері](#гра-на-сервері) · [Видача предметів](#видача-предметів) · [Збірка й авторство](#збірка-й-авторство)
 
 ### Встановлення
 

@@ -19,9 +19,9 @@
     }
   ],
   "contact": {
-    "homepage": "https://github.com/itdrim/RoughlyEnoughItems",
-    "sources": "https://github.com/itdrim/RoughlyEnoughItems/tree/drims-recipes-26.3",
-    "issues": "https://github.com/itdrim/RoughlyEnoughItems/issues"
+    "homepage": "https://github.com/itdrim/DrimsRecipes",
+    "sources": "https://github.com/itdrim/DrimsRecipes/tree/drims-recipes-26.3",
+    "issues": "https://github.com/itdrim/DrimsRecipes/issues"
   },
   "license": "MIT",
   "environment": "*",

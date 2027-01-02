@@ -2,7 +2,7 @@
 
 **English** | [Українська](#українська)
 
-[Twitch: itDrim](https://www.twitch.tv/itdrim) · [Builds](https://github.com/itdrim/RoughlyEnoughItems/actions) · [Releases](https://github.com/itdrim/RoughlyEnoughItems/releases/latest)
+[Twitch: itDrim](https://www.twitch.tv/itdrim) · [Builds](https://github.com/itdrim/DrimsRecipes/actions) · [Releases](https://github.com/itdrim/DrimsRecipes/releases/latest)
 
 A Minecraft 26.3 Fabric recipe viewer maintained by itDrim, derived from [Roughly Enough Items (REI)](https://github.com/shedaniel/RoughlyEnoughItems/tree/26.3).
 

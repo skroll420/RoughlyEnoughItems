@@ -131,7 +131,7 @@ public class CreditsScreen extends me.shedaniel.rei.impl.client.gui.screen.REISc
                 }
             } else entryListWidget.creditsAddEntry(new TextCreditsItem(Component.literal(line)));
         entryListWidget.creditsAddEntry(new TextCreditsItem(Component.empty()));
-        entryListWidget.creditsAddEntry(new CreditsEntryListWidget.LinkItem(Component.literal("Drim's Recipes on GitHub."), "https://github.com/itdrim/RoughlyEnoughItems/tree/drims-recipes-26.3", entryListWidget.getItemWidth(), false));
+        entryListWidget.creditsAddEntry(new CreditsEntryListWidget.LinkItem(Component.literal("Drim's Recipes on GitHub."), "https://github.com/itdrim/DrimsRecipes/tree/drims-recipes-26.3", entryListWidget.getItemWidth(), false));
         entryListWidget.creditsAddEntry(new CreditsEntryListWidget.LinkItem(Component.literal("Original REI project on CurseForge."), "https://www.curseforge.com/minecraft/mc-mods/roughly-enough-items", entryListWidget.getItemWidth(), false));
         entryListWidget.creditsAddEntry(new CreditsEntryListWidget.LinkItem(Component.literal("Support the original REI author on Patreon."), "https://patreon.com/shedaniel", entryListWidget.getItemWidth(), true));
         entryListWidget.creditsAddEntry(new TextCreditsItem(Component.empty()));

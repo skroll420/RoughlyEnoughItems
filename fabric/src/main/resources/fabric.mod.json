@@ -264,7 +264,8 @@
     "minecraft": "~26.3",
     "java": ">=25",
     "fabric-api": "*",
-    "architectury": ">=22.0.0"
+    "architectury": ">=22.0.0",
+    "cloth-config": "*"
   },
   "breaks": {
     "roughlyenoughitems": "*"

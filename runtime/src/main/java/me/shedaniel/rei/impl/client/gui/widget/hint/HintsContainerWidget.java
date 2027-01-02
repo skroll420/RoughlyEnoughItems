@@ -95,7 +95,7 @@ public class HintsContainerWidget extends DelegateWidget {
     }
     
     public void write() {
-        Path path = Platform.getConfigFolder().resolve("roughlyenoughitems/hints.json");
+        Path path = Platform.getConfigFolder().resolve("drimsrecipes/hints.json");
         try {
             Files.createDirectories(path.getParent());
         } catch (IOException e) {

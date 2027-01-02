@@ -126,7 +126,7 @@ public class ClientHelperImpl implements ClientHelper {
     }
     
     public boolean canDeleteItems() {
-        return isCheating() && (hasPermissionToUsePackets() || Minecraft.getInstance().player.hasInfiniteMaterials());
+        return isCheating() && Minecraft.getInstance().player != null && (hasPermissionToUsePackets() || Minecraft.getInstance().player.hasInfiniteMaterials());
     }
     
     @Override
@@ -181,6 +181,7 @@ public class ClientHelperImpl implements ClientHelper {
     
     @Override
     public void sendDeletePacket() {
+        if (!canDeleteItems()) return;
         if (Minecraft.getInstance().gui.screen() instanceof CreativeModeInventoryScreen inventoryScreen) {
             Minecraft.getInstance().player.containerMenu.setCarried(ItemStack.EMPTY);
             inventoryScreen.isQuickCrafting = false;

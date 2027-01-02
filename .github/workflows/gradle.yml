@@ -24,6 +24,33 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build Fabric
         run: ./gradlew :fabric:build --stacktrace
+      - name: Validate packaged mod
+        run: |
+          python3 - <<'PY'
+          import pathlib, zipfile, json, re, struct
+          files = [p for p in pathlib.Path("fabric/build/libs").glob("DrimsRecipes-*.jar") if not p.name.endswith(("-raw.jar", "-sources.jar"))]
+          assert len(files) == 1, files
+          with zipfile.ZipFile(files[0]) as jar:
+              assert jar.testzip() is None
+              metadata = json.loads(jar.read("fabric.mod.json"))
+              assert metadata["id"] == "drimsrecipes"
+              assert metadata["depends"]["minecraft"] == "~26.3"
+              assert metadata["version"] in files[0].name
+              assert metadata["breaks"]["roughlyenoughitems"] == "*"
+              icon = jar.read(metadata["icon"])
+              assert icon[:8] == b"\x89PNG\r\n\x1a\n"
+              assert struct.unpack(">II", icon[16:24]) == (128, 128)
+              assert "LICENSE" in jar.namelist()
+              assert any(n.endswith("/HybridRecipeSync.class") for n in jar.namelist())
+              assert any(n.endswith("/CreditsScreen.class") for n in jar.namelist())
+              root = "assets/roughlyenoughitems/lang/"
+              en, uk = [json.loads(jar.read(root + lang + ".json")) for lang in ("en_us", "uk_ua")]
+              assert en.keys() == uk.keys()
+              def placeholders(value):
+                  return sorted((m.group(1) or str(i+1), m.group(2)) for i,m in enumerate(re.finditer(r"%(?:(\d+)\$)?([sdif])", value)))
+              assert all(placeholders(en[k]) == placeholders(uk[k]) for k in en)
+              print("Verified JAR, metadata, icon, license, key classes and", len(en), "translation keys.")
+          PY
       - name: Upload installable Fabric JAR
         uses: actions/upload-artifact@v4
         with:
@@ -33,3 +60,12 @@ jobs:
             !fabric/build/libs/*-raw.jar
             !fabric/build/libs/*-sources.jar
           if-no-files-found: error
+      - name: Run existing runtime unit tests
+        run: ./gradlew :runtime:test --stacktrace
+      - name: Upload unit test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: DrimsRecipes-runtime-test-report
+          path: runtime/build/reports/tests/test
+          if-no-files-found: ignore

@@ -101,7 +101,9 @@ public interface EntryRegistry extends Reloadable<REIClientPlugin> {
      * @deprecated deprecated logic due to 1.19.3 new creative tabs logic
      */
     @Deprecated(forRemoval = true)
-    List<ItemStack> appendStacksForItem(Item item);
+    default List<ItemStack> appendStacksForItem(Item item) {
+        return List.of(item.getDefaultInstance());
+    }
     
     /**
      * Adds a new stack to the entry list.

@@ -266,11 +266,6 @@ public class ConfigObjectImpl implements ConfigObject, ConfigData {
     }
     
     @Override
-    public boolean doesSnapToRows() {
-        return false;
-    }
-    
-    @Override
     public boolean isFavoritesEnabled() {
         return basics.favoritesEnabled;
     }
@@ -490,6 +485,7 @@ public class ConfigObjectImpl implements ConfigObject, ConfigData {
     }
     
     @Override
+    @SuppressWarnings("removal") // Preserve the legacy configuration accessor.
     public boolean isSubsetsEnabled() {
         return functionality.isSubsetsEnabled;
     }

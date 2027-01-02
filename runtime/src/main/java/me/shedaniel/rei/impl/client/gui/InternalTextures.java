@@ -32,6 +32,7 @@ public class InternalTextures {
     public static final Identifier ARROW_RIGHT_SMALL_TEXTURE = Identifier.fromNamespaceAndPath("roughlyenoughitems", "textures/gui/arrow_right_small.png");
     public static final Identifier CHEST_GUI_TEXTURE = Identifier.fromNamespaceAndPath("roughlyenoughitems", "textures/gui/recipecontainer.png");
     public static final Identifier CHEST_GUI_TEXTURE_DARK = Identifier.fromNamespaceAndPath("roughlyenoughitems", "textures/gui/recipecontainer_dark.png");
+    public static final Identifier MENU_BACKGROUND = Identifier.withDefaultNamespace("textures/gui/menu_background.png");
     @Deprecated(forRemoval = true)
     public static final Identifier LEGACY_DIRT = Identifier.withDefaultNamespace("textures/block/dirt.png");
 }

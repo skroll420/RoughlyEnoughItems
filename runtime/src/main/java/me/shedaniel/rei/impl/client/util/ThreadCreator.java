@@ -58,7 +58,7 @@ public final class ThreadCreator {
             worker.setContextClassLoader(getClass().getClassLoader());
             return worker;
         }, ($, exception) -> {
-            if (!(exception instanceof InterruptedException) && !(exception instanceof CancellationException) && !(exception instanceof ThreadDeath)) {
+            if (!(exception instanceof InterruptedException) && !(exception instanceof CancellationException)) {
                 InternalLogger.getInstance().throwException(exception);
             }
         }, true);

@@ -38,7 +38,6 @@ import me.shedaniel.rei.impl.common.InternalLogger;
 import me.shedaniel.rei.impl.common.util.HNEntryStackWrapper;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
@@ -140,11 +139,6 @@ public class EntryRegistryImpl implements EntryRegistry {
     }
     
     private static final Comparator<ItemStack> STACK_COMPARATOR = (a, b) -> ItemStack.matches(a, b) ? 0 : 1;
-    
-    @Override
-    public List<ItemStack> appendStacksForItem(Item item) {
-        return List.of(item.getDefaultInstance());
-    }
     
     @ApiStatus.Internal
     @Override

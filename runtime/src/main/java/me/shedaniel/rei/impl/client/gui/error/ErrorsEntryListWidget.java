@@ -66,7 +66,7 @@ public class ErrorsEntryListWidget extends DynamicSmoothScrollingEntryListWidget
     private boolean inFocus;
     
     public ErrorsEntryListWidget(Minecraft client, int width, int height, int startY, int endY) {
-        super(client, width, height, startY, endY, InternalTextures.LEGACY_DIRT);
+        super(client, width, height, startY, endY, InternalTextures.MENU_BACKGROUND);
     }
     
     public void _clearItems() {

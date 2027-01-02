@@ -39,19 +39,19 @@ import me.shedaniel.rei.impl.client.config.ConfigManagerImpl;
 import me.shedaniel.rei.impl.common.InternalLogger;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import org.apache.commons.lang3.mutable.MutableLong;
-import org.apache.commons.lang3.tuple.Triple;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.LongSupplier;
+import java.util.function.Supplier;
 
 @ApiStatus.Internal
 public class FavoriteEntryTypeRegistryImpl implements FavoriteEntryType.Registry {
     private final BiMap<Identifier, FavoriteEntryType<?>> registry = HashBiMap.create();
-    private final List<Triple<SystemFavoriteEntryProvider<?>, MutableLong, List<FavoriteEntry>>> systemFavorites = Lists.newArrayList();
+    private final List<SystemFavorites> systemFavorites = Lists.newArrayList();
     private final Map<Component, FavoriteEntryType.Section> sections = Maps.newConcurrentMap();
     private final List<FavoriteEntryType.Section> sectionsList = Lists.newCopyOnWriteArrayList();
     
@@ -97,12 +97,39 @@ public class FavoriteEntryTypeRegistryImpl implements FavoriteEntryType.Registry
     }
     
     @Override
+    @SuppressWarnings("removal") // Compatibility with existing plugin implementations.
     public <A extends FavoriteEntry> void registerSystemFavorites(SystemFavoriteEntryProvider<A> provider) {
-        this.systemFavorites.add(Triple.of(provider, new MutableLong(-1), new ArrayList<>()));
+        this.systemFavorites.add(new SystemFavorites(provider::provide, provider::updateInterval));
         InternalLogger.getInstance().debug("Added system favorites: %s", provider);
     }
     
-    public List<Triple<SystemFavoriteEntryProvider<?>, MutableLong, List<FavoriteEntry>>> getSystemProviders() {
+    public static final class SystemFavorites {
+        private final Supplier<? extends List<? extends FavoriteEntry>> source;
+        private final LongSupplier interval;
+        private final List<FavoriteEntry> entries = new ArrayList<>();
+        private long nextUpdate = -1;
+
+        private SystemFavorites(Supplier<? extends List<? extends FavoriteEntry>> source, LongSupplier interval) {
+            this.source = source;
+            this.interval = interval;
+        }
+
+        public boolean refresh(long now) {
+            if (now <= nextUpdate) return false;
+            nextUpdate = now + interval.getAsLong();
+            List<? extends FavoriteEntry> provided = source.get();
+            if (provided.equals(entries)) return false;
+            entries.clear();
+            entries.addAll(provided);
+            return true;
+        }
+
+        public List<FavoriteEntry> entries() {
+            return entries;
+        }
+    }
+
+    public List<SystemFavorites> getSystemProviders() {
         return this.systemFavorites;
     }
     

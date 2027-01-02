@@ -78,6 +78,7 @@ public interface FavoriteEntryType<T extends FavoriteEntry> {
          * @deprecated {@link FavoriteEntryType.Section#add(boolean, FavoriteEntry...)}
          */
         @Deprecated(forRemoval = true)
+        @SuppressWarnings("removal") // Compatibility with existing plugin implementations.
         <A extends FavoriteEntry> void registerSystemFavorites(SystemFavoriteEntryProvider<A> provider);
     }
     

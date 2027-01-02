@@ -264,7 +264,9 @@ public interface ConfigObject {
     boolean doesRegisterRecipesInAnotherThread();
     
     @Deprecated(forRemoval = true)
-    boolean doesSnapToRows();
+    default boolean doesSnapToRows() {
+        return false;
+    }
     
     boolean isFavoritesEnabled();
     

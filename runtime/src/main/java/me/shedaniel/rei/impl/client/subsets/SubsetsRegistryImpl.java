@@ -38,6 +38,7 @@ import java.util.Set;
 
 @ApiStatus.Internal
 @Environment(EnvType.CLIENT)
+@SuppressWarnings("removal") // Compatibility with existing plugin implementations.
 public class SubsetsRegistryImpl implements SubsetsRegistry {
     @Override
     public ReloadStage getStage() {

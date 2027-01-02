@@ -31,7 +31,6 @@ import me.shedaniel.rei.api.client.config.ConfigManager;
 import me.shedaniel.rei.api.client.config.ConfigObject;
 import me.shedaniel.rei.api.client.favorites.FavoriteEntry;
 import me.shedaniel.rei.api.client.favorites.FavoriteEntryType;
-import me.shedaniel.rei.api.client.favorites.SystemFavoriteEntryProvider;
 import me.shedaniel.rei.api.client.gui.drag.DraggableStack;
 import me.shedaniel.rei.api.client.gui.drag.DraggedAcceptorResult;
 import me.shedaniel.rei.api.client.gui.drag.DraggingContext;
@@ -67,8 +66,6 @@ import me.shedaniel.rei.api.client.gui.compat.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import org.apache.commons.lang3.mutable.MutableLong;
-import org.apache.commons.lang3.tuple.Triple;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
@@ -220,26 +217,15 @@ public class FavoritesListWidget extends WidgetWithBounds implements DraggableCo
     
     private void updateSystemRegion() {
         boolean updated = false;
-        List<Triple<SystemFavoriteEntryProvider<?>, MutableLong, List<FavoriteEntry>>> providers = ((FavoriteEntryTypeRegistryImpl) FavoriteEntryType.registry()).getSystemProviders();
+        var providers = ((FavoriteEntryTypeRegistryImpl) FavoriteEntryType.registry()).getSystemProviders();
         
-        for (Triple<SystemFavoriteEntryProvider<?>, MutableLong, List<FavoriteEntry>> pair : providers) {
-            SystemFavoriteEntryProvider<?> provider = pair.getLeft();
-            MutableLong mutableLong = pair.getMiddle();
-            List<FavoriteEntry> entries = pair.getRight();
-            
-            if (mutableLong.getValue() == -1 || mutableLong.getValue() < System.currentTimeMillis()) {
-                mutableLong.setValue(System.currentTimeMillis() + provider.updateInterval());
-                List<FavoriteEntry> provide = (List<FavoriteEntry>) provider.provide();
-                if (!provide.equals(entries)) {
-                    entries.clear();
-                    entries.addAll(provide);
-                    updated = true;
-                }
-            }
+        long now = System.currentTimeMillis();
+        for (var provider : providers) {
+            if (provider.refresh(now)) updated = true;
         }
-        
+
         if (updated) {
-            lastSystemEntries = CollectionUtils.flatMap(providers, Triple::getRight);
+            lastSystemEntries = CollectionUtils.flatMap(providers, FavoriteEntryTypeRegistryImpl.SystemFavorites::entries);
             setSystemRegionEntries(null);
         }
     }

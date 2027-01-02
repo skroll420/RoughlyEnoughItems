@@ -133,6 +133,7 @@ public interface REIClientPlugin extends REIPlugin<REIClientPlugin> {
      */
     @ApiStatus.OverrideOnly
     @Deprecated(forRemoval = true)
+    @SuppressWarnings("removal") // Compatibility with existing plugin implementations.
     default void registerSubsets(SubsetsRegistry registry) {
     }
     

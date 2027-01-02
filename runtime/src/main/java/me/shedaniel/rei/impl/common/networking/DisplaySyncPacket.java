@@ -108,14 +108,14 @@ public record DisplaySyncPacket(SyncType syncType, Collection<Display> displays,
             registry.addJob(() -> {
                 registry.removeSyncedRecipes();
                 for (Display display : displays()) {
-                    registry.add(display, DisplayRegistryImpl.SYNCED);
+                    registry.addSyncedDisplay(display);
                 }
             });
         } else if (syncType() == SyncType.APPEND) {
             InternalLogger.getInstance().info("[REI Server Display Sync] Received server's request to append %d recipes.", displays().size());
             registry.addJob(() -> {
                 for (Display display : displays()) {
-                    registry.add(display, DisplayRegistryImpl.SYNCED);
+                    registry.addSyncedDisplay(display);
                 }
             });
         }

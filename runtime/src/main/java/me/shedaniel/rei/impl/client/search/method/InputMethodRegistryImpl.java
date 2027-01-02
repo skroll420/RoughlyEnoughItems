@@ -75,29 +75,29 @@ public class InputMethodRegistryImpl implements InputMethodRegistry {
     @Override
     public void endReload() {
         InputMethod<?> active = InputMethod.active();
+        // The built-in substring search works for every locale, including resource reloads
+        // where Minecraft has not populated the language list yet.
+        if (active == DefaultInputMethod.INSTANCE) return;
         String languageCode = Minecraft.getInstance().options.languageCode;
         if (!CollectionUtils.anyMatch(active.getMatchingLocales(), locale -> locale.code().equals(languageCode))) {
-            InternalLogger.getInstance().error("Reset active input method because the language code {} is not supported by the active input method.", languageCode);
-            ConfigManagerImpl.getInstance().getConfig().setInputMethodId(Identifier.parse("rei:default"));
+            InternalLogger.getInstance().debug("Using default search for language %s", languageCode);
+            ConfigManagerImpl.getInstance().getConfig().setInputMethodId(DefaultInputMethod.ID);
             return;
         }
-        ExecutorService service = Executors.newSingleThreadExecutor();
-        active.prepare(service).whenComplete((unused, throwable) -> {
-            if (throwable != null) {
-                InternalLogger.getInstance().error("Failed to prepare input method", throwable);
-                ConfigManagerImpl.getInstance().getConfig().setInputMethodId(Identifier.parse("rei:default"));
-                
-                ExecutorService service2 = Executors.newSingleThreadExecutor();
-                active.dispose(service2).whenComplete((unused2, throwable2) -> {
-                    if (throwable2 != null) {
-                        InternalLogger.getInstance().error("Failed to dispose input method", throwable2);
-                    }
-                }).join();
-                service2.shutdown();
+        try (ExecutorService service = Executors.newSingleThreadExecutor()) {
+            try {
+                active.prepare(service).join();
+            } catch (RuntimeException failure) {
+                InternalLogger.getInstance().error("Failed to prepare input method", failure);
+                ConfigManagerImpl.getInstance().getConfig().setInputMethodId(DefaultInputMethod.ID);
+                try {
+                    active.dispose(service).join();
+                } catch (RuntimeException disposalFailure) {
+                    InternalLogger.getInstance().error("Failed to dispose input method", disposalFailure);
+                }
             }
-        }).join();
-        service.shutdown();
-        
+        }
+
         InternalLogger.getInstance().debug("Registered %d input methods: %s", inputMethods.size(),
                 inputMethods.values().stream().map(inputMethod -> inputMethod.getName().getString()).collect(Collectors.joining(", ")));
     }

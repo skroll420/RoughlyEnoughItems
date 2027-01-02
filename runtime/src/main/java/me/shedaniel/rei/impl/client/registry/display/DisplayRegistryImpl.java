@@ -52,6 +52,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.stream.Collectors;
 
 public class DisplayRegistryImpl extends AbstractDisplayRegistry<REIClientPlugin, DisplayRegistryImpl.ClientDisplaysHolder> implements DisplayRegistry, DisplayConsumerImpl, DisplayGeneratorsRegistryImpl {
@@ -67,7 +68,7 @@ public class DisplayRegistryImpl extends AbstractDisplayRegistry<REIClientPlugin
     private final Map<CategoryIdentifier<?>, List<DynamicDisplayGenerator<?>>> displayGenerators = new ConcurrentHashMap<>();
     private final List<DynamicDisplayGenerator<?>> globalDisplayGenerators = new ArrayList<>();
     private final List<DisplayVisibilityPredicate> visibilityPredicates = new ArrayList<>();
-    private final List<Runnable> jobs = new ArrayList<>();
+    private final ConcurrentLinkedQueue<Runnable> jobs = new ConcurrentLinkedQueue<>();
     private long lastAddWarning = -1;
     
     public DisplayRegistryImpl() {
@@ -76,15 +77,7 @@ public class DisplayRegistryImpl extends AbstractDisplayRegistry<REIClientPlugin
         int[] tick = {0};
         ClientTickEvent.CLIENT_POST.register(instance -> {
             if (tick[0]++ % 20 == 0 && !PluginManager.areAnyReloading() && ReloadManagerImpl.countRunningReloadTasks() == 0 && Minecraft.getInstance().getConnection() != null) {
-                for (Runnable job : this.jobs) {
-                    try {
-                        job.run();
-                    } catch (Throwable throwable) {
-                        InternalLogger.getInstance().error("Failed to run job", throwable);
-                    }
-                }
-                
-                this.jobs.clear();
+                runPendingJobs();
                 HybridRecipeSync.refreshIfDirty(this);
             }
         });
@@ -109,6 +102,15 @@ public class DisplayRegistryImpl extends AbstractDisplayRegistry<REIClientPlugin
             lastAddWarning = System.currentTimeMillis();
         }
         
+        return addValidated(display, origin);
+    }
+
+    // Vanilla recipe-book updates and server sync packets legitimately arrive after reload.
+    public void addSyncedDisplay(Display display) {
+        addValidated(display, SYNCED);
+    }
+
+    private boolean addValidated(Display display, @Nullable Object origin) {
         return DisplayValidator.validate(display) && super.add(display, origin);
     }
     
@@ -161,6 +163,7 @@ public class DisplayRegistryImpl extends AbstractDisplayRegistry<REIClientPlugin
     public void startReload() {
         super.startReload();
         this.displayGenerators.clear();
+        this.globalDisplayGenerators.clear();
         this.visibilityPredicates.clear();
     }
     
@@ -183,15 +186,18 @@ public class DisplayRegistryImpl extends AbstractDisplayRegistry<REIClientPlugin
         this.cache().endReload();
         InternalLogger.getInstance().debug("%d displays registration have completed", size());
         
-        for (Runnable job : this.jobs) {
+        runPendingJobs();
+    }
+
+    private void runPendingJobs() {
+        Runnable job;
+        while ((job = jobs.poll()) != null) {
             try {
                 job.run();
             } catch (Throwable throwable) {
                 InternalLogger.getInstance().error("Failed to run job", throwable);
             }
         }
-        
-        this.jobs.clear();
     }
     
     public void addRecipes(List<RecipeDisplayEntry> entries) {
@@ -202,7 +208,7 @@ public class DisplayRegistryImpl extends AbstractDisplayRegistry<REIClientPlugin
             for (RecipeDisplayEntry entry : entries) {
                 try {
                     for (Display display : tryFillDisplay(entry.display(), DisplayAdditionReason.RECIPE_MANAGER, DisplayAdditionReason.withId(entry.id()))) {
-                        add(display, entry);
+                        addValidated(display, entry);
                     }
                 } catch (Throwable e) {
                     InternalLogger.getInstance().error("Failed to fill display for recipe: %s [%s]", entry.display(), entry.id(), e);

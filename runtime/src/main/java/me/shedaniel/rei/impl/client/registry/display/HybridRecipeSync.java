@@ -126,7 +126,7 @@ public final class HybridRecipeSync {
             registry.addRecipes(data.book());
             for (Display display : data.synced()) {
                 try {
-                    registry.add(display, DisplayRegistryImpl.SYNCED);
+                    registry.addSyncedDisplay(display);
                 } catch (Exception exception) {
                     InternalLogger.getInstance().error("[Hybrid Recipes] Skipped invalid server display", exception);
                 }

@@ -28,7 +28,7 @@ import me.shedaniel.rei.RoughlyEnoughItemsCoreClient;
 import me.shedaniel.rei.api.client.config.entry.EntryStackProvider;
 import me.shedaniel.rei.api.client.gui.config.*;
 import me.shedaniel.rei.api.client.registry.entry.CollapsibleEntryRegistry;
-import me.shedaniel.rei.api.common.plugins.PluginManager;
+import me.shedaniel.rei.impl.common.plugins.ReloadManagerImpl;
 import me.shedaniel.rei.api.common.util.CollectionUtils;
 import me.shedaniel.rei.impl.client.config.ConfigObjectImpl;
 import me.shedaniel.rei.impl.client.config.collapsible.CollapsibleConfigManager;
@@ -271,14 +271,12 @@ public interface AllREIConfigOptions {
     CompositeOption<Object> RELOAD_PLUGINS = make("reset.reload_plugins", i -> null, (i, v) -> new Object())
             .reload((access, option, onClose) -> {
                 RoughlyEnoughItemsCoreClient.reloadPlugins(null, null);
-                while (!PluginManager.areAnyReloading()) {
-                    try {
-                        Thread.sleep(10);
-                    } catch (InterruptedException e) {
-                        throw new RuntimeException(e);
-                    }
+                if (ReloadManagerImpl.countRunningReloadTasks() == 0) {
+                    onClose.run();
+                } else {
+                    Minecraft.getInstance().gui.setScreen(new ConfigReloadingScreen(translatable("text.rei.config.is.reloading"),
+                            () -> ReloadManagerImpl.countRunningReloadTasks() > 0, onClose, null));
                 }
-                Minecraft.getInstance().setScreenAndShow(new ConfigReloadingScreen(translatable("text.rei.config.is.reloading"), PluginManager::areAnyReloading, onClose, null));
             }).requiresLevel();
     CompositeOption<Object> RELOAD_SEARCH = make("reset.reload_search", i -> null, (i, v) -> new Object())
             .reload((access, option, onClose) -> {

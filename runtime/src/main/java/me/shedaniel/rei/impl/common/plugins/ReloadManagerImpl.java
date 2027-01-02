@@ -23,7 +23,6 @@
 
 package me.shedaniel.rei.impl.common.plugins;
 
-import com.google.common.base.Stopwatch;
 import com.google.common.base.Suppliers;
 import dev.architectury.platform.Platform;
 import dev.architectury.utils.Env;
@@ -32,14 +31,12 @@ import me.shedaniel.rei.api.client.config.ConfigObject;
 import me.shedaniel.rei.api.common.plugins.PluginManager;
 import me.shedaniel.rei.api.common.plugins.REIPlugin;
 import me.shedaniel.rei.api.common.registry.ReloadStage;
-import me.shedaniel.rei.api.common.util.CollectionUtils;
 import me.shedaniel.rei.impl.common.InternalLogger;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
 import java.util.concurrent.*;
 import java.util.function.Supplier;
 
@@ -59,32 +56,8 @@ public class ReloadManagerImpl {
         return thread;
     }));
     
-    private static final List<Task> RELOAD_TASKS = new CopyOnWriteArrayList<>();
-    
-    private static class Task {
-        private final Future<?> future;
-        private boolean interrupted = false;
-        private boolean completed = false;
-        
-        public Task(Future<?> future) {
-            this.future = future;
-        }
-    }
-    
-    private static Executor executor() {
-        if (usesREIThread()) {
-            return RELOAD_PLUGINS.get();
-        } else {
-            return runnable -> {
-                try {
-                    runnable.run();
-                } catch (Throwable throwable) {
-                    InternalLogger.getInstance().throwException(throwable);
-                }
-            };
-        }
-    }
-    
+    private static final ReloadTasks RELOAD_TASKS = new ReloadTasks();
+
     private static boolean usesREIThread() {
         if (Platform.getEnvironment() == Env.CLIENT) {
             return usesREIThreadClient();
@@ -99,42 +72,27 @@ public class ReloadManagerImpl {
     }
     
     public static int countRunningReloadTasks() {
-        return CollectionUtils.sumInt(RELOAD_TASKS, task -> !task.future.isDone() || !task.completed ? 1 : 0);
+        return RELOAD_TASKS.size();
     }
     
     public static int countUninterruptedRunningReloadTasks() {
-        return CollectionUtils.sumInt(RELOAD_TASKS, task -> !task.interrupted && (!task.future.isDone() || !task.completed) ? 1 : 0);
+        return RELOAD_TASKS.activeCount();
     }
     
     public static void reloadPlugins(@Nullable ReloadStage start, ReloadInterruptionContext interruptionContext) {
         InternalLogger.getInstance().debug("Starting Reload Plugins of stage " + start, new Throwable());
-        if (usesREIThread()) {
-            if ((start == ReloadStage.START || start == null) && countRunningReloadTasks() > 0) {
-                InternalLogger.getInstance().warn("Trying to start reload plugins of stage %s but found %d existing reload task(s)!", start, countRunningReloadTasks());
-                terminateReloadTasks();
-            }
-            
-            if (!RELOAD_TASKS.isEmpty()) {
-                InternalLogger.getInstance().warn("Found %d existing reload task(s) after trying to terminate them!", RELOAD_TASKS.size());
-            }
-            
-            Task[] task = new Task[1];
-            Future<?> future = CompletableFuture.runAsync(() -> reloadPlugins0(start, () -> interruptionContext.isInterrupted() || (task[0] != null && task[0].interrupted)), executor())
-                    .whenComplete((unused, throwable) -> {
-                        // Remove the future from the list of futures
-                        if (task[0] != null) {
-                            task[0].completed = true;
-                            RELOAD_TASKS.remove(task[0]);
-                            task[0] = null;
-                        }
-                    });
-            task[0] = new Task(future);
-            RELOAD_TASKS.add(task[0]);
+        if (start == ReloadStage.START || start == null) {
+            terminateReloadTasks();
+        }
+        if (usesREIThread() || RELOAD_TASKS.size() > 0) {
+            // Even after changing the thread setting, finish existing work before starting a new reload.
+            RELOAD_TASKS.submit(RELOAD_PLUGINS.get(), cancelled ->
+                    reloadPlugins0(start, () -> cancelled.getAsBoolean() || interruptionContext.isInterrupted()));
         } else {
             reloadPlugins0(start, interruptionContext);
         }
     }
-    
+
     private static void reloadPlugins0(@Nullable ReloadStage stage, ReloadInterruptionContext interruptionContext) {
         if (stage == null) {
             for (ReloadStage reloadStage : ReloadStage.values()) {
@@ -165,44 +123,10 @@ public class ReloadManagerImpl {
     }
     
     public static void terminateReloadTasks() {
-        if (countUninterruptedRunningReloadTasks() == 0) {
-            InternalLogger.getInstance().debug("Did not fulfill the request of termination of REI reload tasks because there are no uninterrupted running tasks. This is not an error.");
-            RELOAD_TASKS.clear();
-            return;
-        }
-        
-        InternalLogger.getInstance().debug("Requested the termination of REI reload tasks.");
-        
-        for (Task task : RELOAD_TASKS) {
-            task.interrupted = true;
-        }
-        
-        long startTerminateTime = System.currentTimeMillis();
-        Stopwatch stopwatch = Stopwatch.createStarted();
-        while (countRunningReloadTasks() > 0) {
-            try {
-                Thread.sleep(50);
-            } catch (InterruptedException e) {
-                InternalLogger.getInstance().error("Thread interrupted while waiting for reload tasks to terminate!", e);
-            }
-            
-            if (System.currentTimeMillis() - startTerminateTime > 5000) {
-                InternalLogger.getInstance().error("Took too long to terminate reload tasks (over 5 seconds)! Now forcefully terminating them!");
-                for (Task task : RELOAD_TASKS) {
-                    task.future.cancel(Platform.isFabric());
-                }
-                break;
-            }
-        }
-        
-        if (countRunningReloadTasks() == 0) {
-            RELOAD_TASKS.clear();
-            InternalLogger.getInstance().debug("Successfully terminated reload tasks in %s", stopwatch.stop());
-        } else {
-            InternalLogger.getInstance().error("Failed to terminate reload tasks! Found %d running tasks!", countRunningReloadTasks());
-        }
+        // Cancellation is cooperative. Never block the client waiting for a plugin on the worker.
+        RELOAD_TASKS.cancelAll();
     }
-    
+
     private static class UncaughtException extends Exception {
         public UncaughtException(Throwable cause) {
             super(cause);

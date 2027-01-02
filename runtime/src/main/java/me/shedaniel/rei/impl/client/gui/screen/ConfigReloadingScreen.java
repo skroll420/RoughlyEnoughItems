@@ -71,11 +71,13 @@ public class ConfigReloadingScreen extends REIScreen {
     }
     
     @Override
+    public void tick() {
+        super.tick();
+        if (minecraft.gui.screen() == this && !predicate.getAsBoolean()) parent.run();
+    }
+
+    @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        if (!predicate.getAsBoolean()) {
-            parent.run();
-            return;
-        }
         super.render(graphics, mouseX, mouseY, delta);
         String text = switch ((int) (Util.getMillis() / 300L % 4L)) {
             case 1, 3 -> "o O o";

@@ -23,9 +23,6 @@
 
 package me.shedaniel.rei.impl.client.entry.renderer;
 
-import com.google.common.collect.Multimap;
-import com.google.common.collect.Multimaps;
-import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import me.shedaniel.rei.api.client.entry.renderer.EntryRenderer;
 import me.shedaniel.rei.api.client.entry.renderer.EntryRendererProvider;
 import me.shedaniel.rei.api.client.entry.renderer.EntryRendererRegistry;
@@ -34,31 +31,43 @@ import me.shedaniel.rei.api.common.entry.EntryStack;
 import me.shedaniel.rei.api.common.entry.type.EntryType;
 
 import java.util.ArrayList;
-import java.util.Collection;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 public class EntryRendererRegistryImpl implements EntryRendererRegistry {
-    private final Multimap<EntryType<?>, EntryRendererProvider<?>> providers = Multimaps.newListMultimap(new Reference2ObjectOpenHashMap<>(), ArrayList::new);
-    
+    // Registration is rare. Publish immutable lists so the render thread never observes a mutation.
+    private volatile Map<EntryType<?>, List<EntryRendererProvider<?>>> providers = Map.of();
+
     @Override
-    public <T> void register(EntryType<T> type, EntryRendererProvider<T> provider) {
-        this.providers.put(type, provider);
+    public synchronized <T> void register(EntryType<T> type, EntryRendererProvider<T> provider) {
+        var next = new IdentityHashMap<>(providers);
+        var chain = new ArrayList<>(next.getOrDefault(type, List.of()));
+        chain.add(provider);
+        next.put(type, List.copyOf(chain));
+        providers = next;
     }
-    
+
     @Override
     public <T> EntryRenderer<T> get(EntryStack<T> stack) {
         EntryRenderer<T> renderer = stack.getDefinition().getRenderer();
-        for (EntryRendererProvider<T> provider : (Collection<EntryRendererProvider<T>>) (Collection<? extends EntryRendererProvider<?>>) providers.get(stack.getType())) {
+        var chain = providers.get(stack.getType());
+        if (chain == null) return renderer;
+        for (int i = 0; i < chain.size(); i++) {
+            // register() binds each provider to the same entry type as its key.
+            @SuppressWarnings("unchecked")
+            var provider = (EntryRendererProvider<T>) chain.get(i);
             renderer = Objects.requireNonNull(provider.provide(stack, renderer));
         }
         return renderer;
     }
-    
+
     @Override
-    public void startReload() {
-        providers.clear();
+    public synchronized void startReload() {
+        providers = Map.of();
     }
-    
+
     @Override
     public void acceptPlugin(REIClientPlugin plugin) {
         plugin.registerEntryRenderers(this);

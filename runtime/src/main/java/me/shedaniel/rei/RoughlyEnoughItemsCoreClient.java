@@ -420,7 +420,7 @@ public class RoughlyEnoughItemsCoreClient {
             }
         });
         ClientScreenInputEvent.MOUSE_CLICKED_PRE.register((minecraftClient, screen, event, doubleClick) -> {
-            isLeftMousePressed = true;
+            if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) isLeftMousePressed = true;
             if (shouldReturn(screen) || screen instanceof DisplayScreen)
                 return EventResult.pass();
             resetFocused(screen);
@@ -434,7 +434,7 @@ public class RoughlyEnoughItemsCoreClient {
             return EventResult.pass();
         });
         ClientScreenInputEvent.MOUSE_RELEASED_PRE.register((minecraftClient, screen, event) -> {
-            isLeftMousePressed = false;
+            if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) isLeftMousePressed = false;
             if (shouldReturn(screen) || screen instanceof DisplayScreen)
                 return EventResult.pass();
             resetFocused(screen);

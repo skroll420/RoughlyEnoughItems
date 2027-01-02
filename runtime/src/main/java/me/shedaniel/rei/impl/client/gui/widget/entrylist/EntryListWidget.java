@@ -51,6 +51,7 @@ import me.shedaniel.rei.impl.client.ClientHelperImpl;
 import me.shedaniel.rei.impl.client.config.ConfigManagerImpl;
 import me.shedaniel.rei.impl.client.config.ConfigObjectImpl;
 import me.shedaniel.rei.impl.client.gui.ScreenOverlayImpl;
+import me.shedaniel.rei.impl.client.gui.PressedTarget;
 import me.shedaniel.rei.impl.client.gui.widget.EntryWidget;
 import me.shedaniel.rei.impl.client.gui.widget.favorites.FavoritesListWidget;
 import me.shedaniel.rei.impl.client.gui.widget.region.RegionRenderingDebugger;
@@ -237,6 +238,7 @@ public abstract class EntryListWidget extends WidgetWithBounds implements Overla
     }
     
     public void updateArea(Rectangle bounds, String searchTerm) {
+        pressed.clear();
         this.bounds = REIRuntime.getInstance().calculateEntryListArea(bounds);
         FavoritesListWidget favoritesListWidget = ScreenOverlayImpl.getFavoritesListWidget();
         if (favoritesListWidget != null) {
@@ -291,17 +293,24 @@ public abstract class EntryListWidget extends WidgetWithBounds implements Overla
         return getEntryWidgets();
     }
     
+    private final PressedTarget<Widget> pressed = new PressedTarget<>();
+
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        pressed.release(event.button());
         if (!hasSpace()) return false;
-        for (Widget widget : children())
-            if (widget.mouseClicked(event, doubleClick))
+        for (Widget widget : children()) {
+            if (widget.mouseClicked(event, doubleClick)) {
+                pressed.press(event.button(), widget);
                 return true;
+            }
+        }
         return false;
     }
     
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        Widget target = pressed.release(event.button());
         if (containsChecked(event.x(), event.y(), false)) {
             LocalPlayer player = minecraft.player;
             if (ClientHelper.getInstance().isCheating() && !(Minecraft.getInstance().gui.screen() instanceof DisplayScreen) && player != null && player.containerMenu != null && !player.containerMenu.getCarried().isEmpty() && ClientHelperImpl.getInstance().canDeleteItems()) {
@@ -326,9 +335,7 @@ public abstract class EntryListWidget extends WidgetWithBounds implements Overla
                     return true;
                 }
             }
-            for (Widget widget : children())
-                if (widget.mouseReleased(event))
-                    return true;
+            return target != null && children().contains(target) && target.mouseReleased(event);
         }
         return false;
     }

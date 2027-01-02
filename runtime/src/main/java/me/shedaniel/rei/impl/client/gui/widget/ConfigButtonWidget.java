@@ -99,7 +99,7 @@ public class ConfigButtonWidget {
                         () -> config.basics.cheatFeatureEnabled,
                         enabled -> {
                             config.basics.cheatFeatureEnabled = enabled;
-                            config.basics.cheating = enabled ? me.shedaniel.rei.api.client.gui.config.CheatingMode.WHEN_CREATIVE : me.shedaniel.rei.api.client.gui.config.CheatingMode.OFF;
+                            config.basics.cheating = enabled ? me.shedaniel.rei.api.client.gui.config.CheatingMode.ON : me.shedaniel.rei.api.client.gui.config.CheatingMode.OFF;
                             ConfigManager.getInstance().saveConfig();
                         }),
                 ToggleMenuEntry.of(Component.translatable("text.rei.cheating"),

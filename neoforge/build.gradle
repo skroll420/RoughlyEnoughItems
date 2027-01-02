@@ -18,19 +18,21 @@ configurations {
     runtimeClasspath.extendsFrom common
 }
 
+def resourceVersion = project.version.toString()
+
 processResources {
     filesMatching("META-INF/neoforge.mods.toml") {
-        expand "version": project.version
+        expand "version": resourceVersion
     }
-    inputs.property "version", project.version
+    inputs.property "version", resourceVersion
 }
 
 repositories {
-    maven { url "https://www.cursemaven.com" }
-    maven { url "https://dl.cloudsmith.io/public/geckolib3/geckolib/maven" }
+    maven { url = "https://www.cursemaven.com" }
+    maven { url = "https://dl.cloudsmith.io/public/geckolib3/geckolib/maven" }
     maven {
-        name "Modmaven"
-        url "https://modmaven.dev/"
+        name = "Modmaven"
+        url = "https://modmaven.dev/"
         // For Gradle 5.1 and above, limit it to just AE2
         content {
             includeGroup 'appeng'
@@ -47,9 +49,9 @@ sourceSets {
 
 processServerComponentResources {
     filesMatching("META-INF/neoforge.mods.toml") {
-        expand "version": project.version
+        expand "version": resourceVersion
     }
-    inputs.property "version", project.version
+    inputs.property "version", resourceVersion
 }
 
 def depProjects = [":api", ":runtime", ":default-plugin"]
@@ -60,8 +62,8 @@ dependencies {
     api("dev.architectury:architectury-neoforge:${architectury_version}")
 
     depProjects.forEach {
-        common(project(path: it)) { transitive false }
-        shadowCommon(project(path: it, configuration: "transformProductionNeoForge")) { transitive false }
+        common(project(path: it)) { transitive = false }
+        shadowCommon(project(path: it, configuration: "transformProductionNeoForge")) { transitive = false }
     }
 }
 
@@ -136,11 +138,11 @@ publishing {
                 project.afterEvaluate {
                     def depProject = project(":" + projectName)
                     def normalArtifact, sourceArtifact
-                    publication.artifact(depProject.fakeForgeJar) { classifier null; normalArtifact = it }
+                    publication.artifact(depProject.fakeForgeJar) { classifier = null; normalArtifact = it }
                     def depSourcesJar = depProject.sourcesJar
                     publication.artifact(depSourcesJar) {
                         builtBy depSourcesJar
-                        classifier "sources"
+                        classifier = "sources"
                         sourceArtifact = it
                     }
 

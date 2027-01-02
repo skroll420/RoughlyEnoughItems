@@ -64,7 +64,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import org.apache.commons.lang3.StringUtils;
+import me.shedaniel.rei.impl.common.InternalLogger;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
@@ -101,22 +101,15 @@ public class ClientHelperImpl implements ClientHelper {
     }
     
     public boolean hasPermissionToUsePackets() {
-        try {
-            Minecraft.getInstance().getConnection().getSuggestionsProvider().permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.ALL));
-            return hasOperatorPermission() && canUsePackets();
-        } catch (NullPointerException e) {
-            return true;
-        }
+        return hasOperatorPermission() && canUsePackets();
     }
-    
+
     public boolean hasOperatorPermission() {
-        try {
-            return Minecraft.getInstance().getConnection().getSuggestionsProvider().permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.byId(1)));
-        } catch (NullPointerException e) {
-            return true;
-        }
+        var connection = Minecraft.getInstance().getConnection();
+        return connection != null && connection.getSuggestionsProvider().permissions()
+                .hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS));
     }
-    
+
     public boolean canUsePackets() {
         return NetworkManager.canServerReceive(RoughlyEnoughItemsNetwork.CREATE_ITEMS_PACKET) && NetworkManager.canServerReceive(RoughlyEnoughItemsNetwork.CREATE_ITEMS_GRAB_PACKET) && NetworkManager.canServerReceive(RoughlyEnoughItemsNetwork.DELETE_ITEMS_PACKET);
     }
@@ -219,16 +212,18 @@ public class ClientHelperImpl implements ClientHelper {
             }
             menu.setCarried(copy.getValue().copy());
             return true;
-        } else if (ClientHelperImpl.getInstance().canUsePackets()) {
+        } else if (NetworkManager.canServerReceive(grab ? RoughlyEnoughItemsNetwork.CREATE_ITEMS_GRAB_PACKET
+                : RoughlyEnoughItemsNetwork.CREATE_ITEMS_PACKET)) {
             AbstractContainerMenu menu = Minecraft.getInstance().player.containerMenu;
-            EntryStack<ItemStack> copy = entry.copy();
-            if (grab && !menu.getCarried().isEmpty() && !EntryStacks.equalsExact(EntryStacks.of(menu.getCarried()), copy)) {
+            if (grab && !menu.getCarried().isEmpty() && !ItemStack.isSameItemSameComponents(menu.getCarried(), cheatedStack)) {
                 return false;
             }
             try {
                 NetworkManager.sendToServer(grab ? new REIPackets.CreateItemsGrab(cheatedStack) : new REIPackets.CreateItems(cheatedStack));
                 return true;
             } catch (Exception exception) {
+                InternalLogger.getInstance().throwException(exception);
+                Minecraft.getInstance().player.sendSystemMessage(Component.translatable("text.rei.failed_cheat_items"));
                 return false;
             }
         } else {
@@ -236,14 +231,14 @@ public class ClientHelperImpl implements ClientHelper {
             if (identifier == null) {
                 return false;
             }
-            String tagMessage = /* TODO 24w09a: cheatedStack.copy().getTag() != null && !cheatedStack.copy().getTag().isEmpty() ? cheatedStack.copy().getTag().getAsString() :*/ "";
-            String og = cheatedStack.getCount() == 1 ? ConfigObject.getInstance().getGiveCommand().replaceAll(" \\{count}", "") : ConfigObject.getInstance().getGiveCommand();
-            String madeUpCommand = og.replaceAll("\\{player_name}", Minecraft.getInstance().player.getScoreboardName()).replaceAll("\\{item_name}", identifier.getPath()).replaceAll("\\{item_identifier}", identifier.toString()).replaceAll("\\{nbt}", tagMessage).replaceAll("\\{count}", String.valueOf(cheatedStack.getCount()));
-            if (madeUpCommand.length() > 256) {
-                madeUpCommand = og.replaceAll("\\{player_name}", Minecraft.getInstance().player.getScoreboardName()).replaceAll("\\{item_name}", identifier.getPath()).replaceAll("\\{item_identifier}", identifier.toString()).replaceAll("\\{nbt}", "").replaceAll("\\{count}", String.valueOf(cheatedStack.getCount()));
-                Minecraft.getInstance().player.sendSystemMessage(Component.translatable("text.rei.too_long_nbt"));
+            var player = Minecraft.getInstance().player;
+            String command = GiveCommand.format(ConfigObject.getInstance().getGiveCommand(),
+                    player.getScoreboardName(), identifier.toString(), cheatedStack.getCount());
+            if (command.isBlank() || command.length() > 256) {
+                player.sendSystemMessage(Component.translatable("text.rei.failed_cheat_items"));
+                return false;
             }
-            Minecraft.getInstance().player.connection.sendCommand(StringUtils.removeStart(madeUpCommand, "/"));
+            player.connection.sendCommand(command);
             return true;
         }
     }
@@ -375,21 +370,14 @@ public class ClientHelperImpl implements ClientHelper {
     public boolean openView(ViewSearchBuilder builder) {
         Map<DisplayCategory<?>, List<DisplaySpec>> map = builder.buildMapInternal();
         if (map.isEmpty()) return false;
-        Screen screen;
-        if (ConfigObject.getInstance().getRecipeScreenType() == DisplayScreenType.COMPOSITE) {
-            screen = new CompositeDisplayViewingScreen(map, builder.getPreferredOpenedCategory());
-        } else if (ConfigObject.getInstance().getRecipeScreenType() == DisplayScreenType.UNSET) {
+        DisplayScreenType type = ConfigObject.getInstance().getRecipeScreenType();
+        if (type == DisplayScreenType.UNSET) {
             ConfigObject.getInstance().setRecipeScreenType(DisplayScreenType.ORIGINAL);
             ConfigManager.getInstance().saveConfig();
-            return openView(builder);
-//            screen = new UncertainDisplayViewingScreen(REIRuntime.getInstance().getPreviousScreen(), DisplayScreenType.UNSET, true, original -> {
-//                ConfigObject.getInstance().setRecipeScreenType(original ? DisplayScreenType.ORIGINAL : DisplayScreenType.COMPOSITE);
-//                ConfigManager.getInstance().saveConfig();
-//                openView(builder);
-//            });
-        } else {
-            screen = new DefaultDisplayViewingScreen(map, builder.getPreferredOpenedCategory());
         }
+        Screen screen = type == DisplayScreenType.COMPOSITE
+                ? new CompositeDisplayViewingScreen(map, builder.getPreferredOpenedCategory())
+                : new DefaultDisplayViewingScreen(map, builder.getPreferredOpenedCategory());
         if (screen instanceof DisplayScreen displayScreen) {
             for (EntryStack<?> stack : builder.getUsagesFor()) {
                 displayScreen.addIngredientToNotice(stack);
@@ -401,7 +389,7 @@ public class ClientHelperImpl implements ClientHelper {
         if (Minecraft.getInstance().gui.screen() instanceof DisplayScreen displayScreen) {
             REIRuntimeImpl.getInstance().storeDisplayScreen(displayScreen);
         }
-        Minecraft.getInstance().setScreenAndShow(screen);
+        Minecraft.getInstance().gui.setScreen(screen);
         return true;
     }
     

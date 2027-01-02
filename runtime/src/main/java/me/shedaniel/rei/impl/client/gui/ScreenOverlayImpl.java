@@ -91,6 +91,7 @@ public abstract class ScreenOverlayImpl extends ScreenOverlay {
     private Rectangle bounds;
     private Window window;
     private Widget configButton;
+    private final PressedTarget<GuiEventListener> secondaryClicks = new PressedTarget<>();
     private final CurrentDraggingStack draggingStack = new CurrentDraggingStack();
     @Nullable
     public DefaultDisplayChoosePageWidget choosePageWidget;
@@ -161,6 +162,9 @@ public abstract class ScreenOverlayImpl extends ScreenOverlay {
         
         this.shouldReload = false;
         this.shouldReloadSearch = false;
+        secondaryClicks.clear();
+        setDragging(false);
+        setFocused(null);
         this.children().clear();
         this.window = Minecraft.getInstance().getWindow();
         this.bounds = calculateOverlayBounds();
@@ -392,16 +396,16 @@ public abstract class ScreenOverlayImpl extends ScreenOverlay {
             REIRuntime.getInstance().toggleOverlayVisible();
             return true;
         }
-        EntryStack<?> stack = ScreenRegistry.getInstance().getFocusedStack(Minecraft.getInstance().gui.screen(), PointHelper.ofMouse());
-        if (stack != null && !stack.isEmpty()) {
-            stack = stack.copy();
-            if (ConfigObject.getInstance().getRecipeKeybind().matchesKey(event.key(), event.keycode())) {
-                return ViewSearchBuilder.builder().addRecipesFor(stack).open();
-            } else if (ConfigObject.getInstance().getUsageKeybind().matchesKey(event.key(), event.keycode())) {
-                return ViewSearchBuilder.builder().addUsagesFor(stack).open();
-            } else if (ConfigObject.getInstance().getFavoriteKeyCode().matchesKey(event.key(), event.keycode())) {
-                FavoriteEntry favoriteEntry = FavoriteEntry.fromEntryStack(stack);
-                ConfigObject.getInstance().getFavoriteEntries().add(favoriteEntry);
+        ConfigObject config = ConfigObject.getInstance();
+        boolean recipe = config.getRecipeKeybind().matchesKey(event.key(), event.keycode());
+        boolean usage = config.getUsageKeybind().matchesKey(event.key(), event.keycode());
+        boolean favorite = config.getFavoriteKeyCode().matchesKey(event.key(), event.keycode());
+        if (recipe || usage || favorite) {
+            EntryStack<?> stack = ScreenRegistry.getInstance().getFocusedStack(Minecraft.getInstance().gui.screen(), PointHelper.ofMouse());
+            if (stack != null && !stack.isEmpty()) {
+                if (recipe) return ViewSearchBuilder.builder().addRecipesFor(stack.copy()).open();
+                if (usage) return ViewSearchBuilder.builder().addUsagesFor(stack.copy()).open();
+                config.getFavoriteEntries().add(FavoriteEntry.fromEntryStack(stack.copy()));
                 return true;
             }
         }
@@ -455,6 +459,7 @@ public abstract class ScreenOverlayImpl extends ScreenOverlay {
     
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        secondaryClicks.release(event.button());
         boolean visible = REIRuntime.getInstance().isOverlayVisible();
         if (choosePageWidget != null) {
             if (choosePageWidget.containsMouse(event.x(), event.y())) {
@@ -476,16 +481,16 @@ public abstract class ScreenOverlayImpl extends ScreenOverlay {
             REIRuntime.getInstance().toggleOverlayVisible();
             return REIRuntime.getInstance().isOverlayVisible();
         }
-        EntryStack<?> stack = ScreenRegistry.getInstance().getFocusedStack(Minecraft.getInstance().gui.screen(), PointHelper.ofMouse());
-        if (stack != null && !stack.isEmpty()) {
-            stack = stack.copy();
-            if (ConfigObject.getInstance().getRecipeKeybind().matchesMouse(event.button())) {
-                return ViewSearchBuilder.builder().addRecipesFor(stack).open();
-            } else if (ConfigObject.getInstance().getUsageKeybind().matchesMouse(event.button())) {
-                return ViewSearchBuilder.builder().addUsagesFor(stack).open();
-            } else if (visible && ConfigObject.getInstance().getFavoriteKeyCode().matchesMouse(event.button())) {
-                FavoriteEntry favoriteEntry = FavoriteEntry.fromEntryStack(stack);
-                ConfigObject.getInstance().getFavoriteEntries().add(favoriteEntry);
+        ConfigObject config = ConfigObject.getInstance();
+        boolean recipe = config.getRecipeKeybind().matchesMouse(event.button());
+        boolean usage = config.getUsageKeybind().matchesMouse(event.button());
+        boolean favorite = visible && config.getFavoriteKeyCode().matchesMouse(event.button());
+        if (recipe || usage || favorite) {
+            EntryStack<?> stack = ScreenRegistry.getInstance().getFocusedStack(Minecraft.getInstance().gui.screen(), PointHelper.ofMouse());
+            if (stack != null && !stack.isEmpty()) {
+                if (recipe) return ViewSearchBuilder.builder().addRecipesFor(stack.copy()).open();
+                if (usage) return ViewSearchBuilder.builder().addUsagesFor(stack.copy()).open();
+                config.getFavoriteEntries().add(FavoriteEntry.fromEntryStack(stack.copy()));
                 return true;
             }
         }
@@ -522,8 +527,11 @@ public abstract class ScreenOverlayImpl extends ScreenOverlay {
         for (GuiEventListener element : widgets) {
             if (element != configButton && element != menuHolder.widget() && element != hintsWidget && element != draggingStack && element.mouseClicked(event, doubleClick)) {
                 this.setFocused(element);
-                if (event.button() == InputConstants.MOUSE_BUTTON_LEFT)
+                if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
                     this.setDragging(true);
+                } else {
+                    secondaryClicks.press(event.button(), element);
+                }
                 if (!(element instanceof OverlaySearchField))
                     REIRuntimeImpl.getSearchField().setFocused(false);
                 return true;
@@ -556,7 +564,9 @@ public abstract class ScreenOverlayImpl extends ScreenOverlay {
             draggingStack.mouseReleased(event);
         }
         
-        return super.mouseReleased(event);
+        // Vanilla ContainerEventHandler only forwards left-button releases.
+        GuiEventListener target = secondaryClicks.release(event.button());
+        return target != null ? target.mouseReleased(event) : super.mouseReleased(event);
     }
     
     @Override

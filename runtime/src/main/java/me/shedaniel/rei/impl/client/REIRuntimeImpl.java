@@ -23,7 +23,6 @@
 
 package me.shedaniel.rei.impl.client;
 
-import com.google.common.collect.Iterables;
 import com.google.common.collect.Sets;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -72,7 +71,7 @@ public class REIRuntimeImpl implements REIRuntime {
     private OverlaySearchField searchField;
     private AbstractContainerScreen<?> previousContainerScreen = null;
     private Screen previousScreen = null;
-    private LinkedHashSet<DisplayScreen> lastDisplayScreen = Sets.newLinkedHashSetWithExpectedSize(10);
+    private final LinkedHashSet<DisplayScreen> lastDisplayScreen = Sets.newLinkedHashSetWithExpectedSize(10);
     private List<HintProvider> hintProviders = new ArrayList<>();
     
     /**
@@ -122,9 +121,8 @@ public class REIRuntimeImpl implements REIRuntime {
     }
     
     public void storeDisplayScreen(DisplayScreen screen) {
-        while (lastDisplayScreen.size() >= 10)
-            lastDisplayScreen.remove(Iterables.get(lastDisplayScreen, 0));
-        lastDisplayScreen.add(screen);
+        lastDisplayScreen.addLast(screen);
+        if (lastDisplayScreen.size() > 10) lastDisplayScreen.removeFirst();
     }
     
     public boolean hasLastDisplayScreen() {
@@ -132,8 +130,7 @@ public class REIRuntimeImpl implements REIRuntime {
     }
     
     public Screen getLastDisplayScreen() {
-        DisplayScreen screen = Iterables.getLast(lastDisplayScreen);
-        lastDisplayScreen.remove(screen);
+        DisplayScreen screen = lastDisplayScreen.removeLast();
         screen.recalculateCategoryPage();
         return (Screen) screen;
     }

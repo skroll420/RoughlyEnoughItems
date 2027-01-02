@@ -131,7 +131,7 @@ public class DefaultDisplayViewingScreen extends AbstractDisplayViewingScreen {
             if (element.keyPressed(event))
                 return true;
         if (event.isEscape()) {
-            Minecraft.getInstance().setScreenAndShow(REIRuntime.getInstance().getPreviousScreen());
+            Minecraft.getInstance().gui.setScreen(REIRuntime.getInstance().getPreviousScreen());
             return true;
         }
         return super.keyPressed(event);
@@ -140,11 +140,10 @@ public class DefaultDisplayViewingScreen extends AbstractDisplayViewingScreen {
     @Override
     public void init() {
         super.init();
+        pressed.clear();
         this.children().clear();
         this.recipeBounds.clear();
         this.widgets.clear();
-//        int maxWidthDisplay = CollectionUtils.<DisplaySpec, Integer>mapAndMax(getCurrentDisplayed(), display -> getCurrentCategory().getDisplayWidth(display.provideInternalDisplay()), Comparator.naturalOrder()).orElse(150);
-//        int guiWidth = Math.max(maxWidthDisplay + 10 + 14 + 14, 190);
         int guiWidth = Math.max(bestWidthDisplay + 10 + 14 + 14, 190);
         this.tabs.initTabsSize(guiWidth);
         
@@ -176,7 +175,8 @@ public class DefaultDisplayViewingScreen extends AbstractDisplayViewingScreen {
                         page = getCurrentTotalPages() - 1;
                     DefaultDisplayViewingScreen.this.init();
                 }).tooltipLine(Component.translatable("text.rei.previous_page")));
-        this.widgets.add(Widgets.createClickableLabel(new Point(bounds.getCenterX(), bounds.getY() + 21), Component.empty(), label -> {
+        int totalPages = getCurrentTotalPages();
+        this.widgets.add(Widgets.createClickableLabel(new Point(bounds.getCenterX(), bounds.getY() + 21), Component.literal((page + 1) + "/" + totalPages), label -> {
             if (!Minecraft.getInstance().hasShiftDown()) {
                 page = 0;
                 DefaultDisplayViewingScreen.this.init();
@@ -186,10 +186,7 @@ public class DefaultDisplayViewingScreen extends AbstractDisplayViewingScreen {
                     DefaultDisplayViewingScreen.this.init();
                 }, page, getCurrentTotalPages());
             }
-        }).onRender((matrices, label) -> {
-            label.setMessage(Component.literal(String.format("%d/%d", page + 1, getCurrentTotalPages())));
-            label.setClickable(getCurrentTotalPages() > 1);
-        }).tooltipFunction(label -> label.isClickable() ? new Component[]{Component.translatable("text.rei.go_back_first_page"), Component.literal(" "), Component.translatable("text.rei.shift_click_to", Component.translatable("text.rei.choose_page")).withStyle(ChatFormatting.GRAY)} : null));
+        }).onRender((matrices, label) -> label.setClickable(totalPages > 1)).tooltipFunction(label -> label.isClickable() ? new Component[]{Component.translatable("text.rei.go_back_first_page"), Component.literal(" "), Component.translatable("text.rei.shift_click_to", Component.translatable("text.rei.choose_page")).withStyle(ChatFormatting.GRAY)} : null));
         this.widgets.add(recipeNext = Widgets.createButton(new Rectangle(bounds.getCenterX() + guiWidth / 2 - 17, bounds.getY() + 19, 12, 12), Component.literal(""))
                 .onClick(button -> {
                     page++;
@@ -229,15 +226,18 @@ public class DefaultDisplayViewingScreen extends AbstractDisplayViewingScreen {
     private void initDisplays() {
         Optional<ButtonArea> plusButtonArea = CategoryRegistry.getInstance().get(getCurrentCategoryId()).getPlusButtonArea();
         int displayHeight = getCurrentCategory().getDisplayHeight();
+        int capacity = getRecipesPerPage() + 1;
+        int firstY = getBounds().getCenterY() + 16 - displayHeight * capacity / 2 - 2 * capacity;
         List<DisplaySpec> currentDisplayed = getCurrentDisplayed();
         for (int i = 0; i < currentDisplayed.size(); i++) {
             final DisplaySpec display = currentDisplayed.get(i);
             final Supplier<Display> displaySupplier = display::provideInternalDisplay;
-            int displayWidth = getCurrentCategory().getDisplayWidth(displaySupplier.get());
-            final Rectangle displayBounds = new Rectangle(getBounds().getCenterX() - displayWidth / 2, getBounds().getCenterY() + 16 - displayHeight * (getRecipesPerPage() + 1) / 2 - 2 * (getRecipesPerPage() + 1) + displayHeight * i + DISPLAY_GAP * i, displayWidth, displayHeight);
+            Display current = displaySupplier.get();
+            int displayWidth = getCurrentCategory().getDisplayWidth(current);
+            final Rectangle displayBounds = new Rectangle(getBounds().getCenterX() - displayWidth / 2, firstY + (displayHeight + DISPLAY_GAP) * i, displayWidth, displayHeight);
             List<Widget> setupDisplay;
             try {
-                setupDisplay = getCurrentCategoryView(display.provideInternalDisplay()).setupDisplay(display.provideInternalDisplay(), displayBounds);
+                setupDisplay = getCurrentCategoryView(current).setupDisplay(current, displayBounds);
             } catch (Throwable throwable) {
                 throwable.printStackTrace();
                 setupDisplay = new ArrayList<>();
@@ -295,15 +295,10 @@ public class DefaultDisplayViewingScreen extends AbstractDisplayViewingScreen {
     }
     
     public List<DisplaySpec> getCurrentDisplayed() {
-        List<DisplaySpec> list = Lists.newArrayList();
-        int recipesPerPage = getRecipesPerPage();
         List<DisplaySpec> displays = categoryMap.get(getCurrentCategory());
-        for (int i = 0; i <= recipesPerPage; i++) {
-            if (page * (recipesPerPage + 1) + i < displays.size()) {
-                list.add(displays.get(page * (recipesPerPage + 1) + i));
-            }
-        }
-        return list;
+        int capacity = getRecipesPerPage() + 1;
+        int start = Math.min(page * capacity, displays.size());
+        return Lists.newArrayList(displays.subList(start, Math.min(start + capacity, displays.size())));
     }
     
     public int getPage() {
@@ -373,7 +368,9 @@ public class DefaultDisplayViewingScreen extends AbstractDisplayViewingScreen {
     }
     
     public int getTotalPages(int categoryIndex) {
-        return Mth.ceil(categoryMap.get(categories.get(categoryIndex)).size() / (double) (getRecipesPerPage() + 1));
+        DisplayCategory<?> category = categories.get(categoryIndex);
+        int capacity = getRecipesPerPage(bounds.height, category) + 1;
+        return Math.max(1, Math.ceilDiv(categoryMap.get(category).size(), capacity));
     }
     
     @Override
@@ -398,9 +395,6 @@ public class DefaultDisplayViewingScreen extends AbstractDisplayViewingScreen {
         if (export.matchesMouse(event.button())) {
             if (checkExportDisplays()) return true;
         }
-        for (GuiEventListener entry : children())
-            if (entry.mouseReleased(event))
-                return true;
         return super.mouseReleased(event);
     }
     
@@ -415,7 +409,7 @@ public class DefaultDisplayViewingScreen extends AbstractDisplayViewingScreen {
         for (TabWidget tab : getTabs()) {
             Rectangle bounds = tab.getBounds();
             if (bounds.contains(PointHelper.ofMouse())) {
-                minecraft.setScreenAndShow(new ConfirmScreen(confirmed -> {
+                minecraft.gui.setScreen(new ConfirmScreen(confirmed -> {
                     if (confirmed) {
                         for (DisplaySpec spec : categoryMap.getOrDefault(tab.category, Collections.emptyList())) {
                             Display display = spec.provideInternalDisplay();
@@ -445,7 +439,7 @@ public class DefaultDisplayViewingScreen extends AbstractDisplayViewingScreen {
                         }
                         ExportRecipeIdentifierToast.addToast(I18n.get("msg.rei.exported_recipe"), I18n.get("msg.rei.exported_recipe.desc"));
                     }
-                    minecraft.setScreenAndShow(null);
+                    minecraft.gui.setScreen(null);
                 }, Component.translatable("text.rei.ask_to_export", tab.categoryName),
                         Component.translatable("text.rei.ask_to_export.subtitle", categoryMap.getOrDefault(tab.category, Collections.emptyList()).size())));
             }
@@ -484,9 +478,9 @@ public class DefaultDisplayViewingScreen extends AbstractDisplayViewingScreen {
             return recipeBack.isEnabled();
         } else if (ConfigObject.getInstance().getPreviousScreenKeybind().matchesMouse(event.button())) {
             if (REIRuntimeImpl.getInstance().hasLastDisplayScreen()) {
-                minecraft.setScreenAndShow(REIRuntimeImpl.getInstance().getLastDisplayScreen());
+                minecraft.gui.setScreen(REIRuntimeImpl.getInstance().getLastDisplayScreen());
             } else {
-                minecraft.setScreenAndShow(REIRuntime.getInstance().getPreviousScreen());
+                minecraft.gui.setScreen(REIRuntime.getInstance().getPreviousScreen());
             }
             return true;
         }

@@ -100,6 +100,7 @@ public class CompositeDisplayViewingScreen extends AbstractDisplayViewingScreen 
     @Override
     public void init() {
         super.init();
+        pressed.clear();
         this.children().clear();
         this.widgets.clear();
         this.buttonList.clear();
@@ -210,19 +211,12 @@ public class CompositeDisplayViewingScreen extends AbstractDisplayViewingScreen 
             return true;
         } else if (ConfigObject.getInstance().getPreviousScreenKeybind().matchesMouse(event.button())) {
             if (REIRuntimeImpl.getInstance().hasLastDisplayScreen()) {
-                minecraft.setScreenAndShow(REIRuntimeImpl.getInstance().getLastDisplayScreen());
+                minecraft.gui.setScreen(REIRuntimeImpl.getInstance().getLastDisplayScreen());
             } else {
-                minecraft.setScreenAndShow(REIRuntime.getInstance().getPreviousScreen());
+                minecraft.gui.setScreen(REIRuntime.getInstance().getPreviousScreen());
             }
             return true;
         }
-        for (GuiEventListener entry : children())
-            if (entry.mouseClicked(event, doubleClick)) {
-                setFocused(entry);
-                if (event.button() == InputConstants.MOUSE_BUTTON_LEFT)
-                    setDragging(true);
-                return true;
-            }
         return super.mouseClicked(event, doubleClick);
     }
     
@@ -318,14 +312,6 @@ public class CompositeDisplayViewingScreen extends AbstractDisplayViewingScreen 
     }
     
     @Override
-    public boolean mouseReleased(MouseButtonEvent event) {
-        for (GuiEventListener entry : children())
-            if (entry.mouseReleased(event))
-                return true;
-        return super.mouseReleased(event);
-    }
-    
-    @Override
     public boolean mouseDragged(MouseButtonEvent event, double double_3, double double_4) {
         if (scrolling.mouseDragged(event.x(), event.y(), event.button(), double_3, double_4)) {
             scrollBarAlphaFutureTime = System.currentTimeMillis();
@@ -363,7 +349,7 @@ public class CompositeDisplayViewingScreen extends AbstractDisplayViewingScreen 
             if (element.keyPressed(event))
                 return true;
         if (event.isEscape()) {
-            Minecraft.getInstance().setScreenAndShow(REIRuntime.getInstance().getPreviousScreen());
+            Minecraft.getInstance().gui.setScreen(REIRuntime.getInstance().getPreviousScreen());
             return true;
         }
         return super.keyPressed(event);

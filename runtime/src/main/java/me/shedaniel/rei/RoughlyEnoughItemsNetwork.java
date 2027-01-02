@@ -93,6 +93,7 @@ public class RoughlyEnoughItemsNetwork {
             }
             ItemStack stack = payload.stack();
             if (player.getInventory().add(stack.copy())) {
+                player.containerMenu.broadcastChanges();
                 NetworkManager.sendToPlayer(player, new REIPackets.CreateItemsMessage(stack.copy(), player.getScoreboardName()));
             } else {
                 player.sendSystemMessage(Component.translatable("text.rei.failed_cheat_items"));

@@ -63,6 +63,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import me.shedaniel.rei.api.client.gui.compat.GuiGraphics;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import me.shedaniel.rei.impl.client.gui.PressedTarget;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
@@ -464,27 +465,46 @@ public abstract class AbstractDisplayViewingScreen extends REIScreen implements 
         return true;
     }
     
+    protected final PressedTarget<GuiEventListener> pressed = new PressedTarget<>();
+
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        Optional<GuiEventListener> hovered = this.getChildAt(event.x(), event.y());
-        if (hovered.isPresent() && hovered.get().mouseClicked(event, doubleClick)) {
-            this.setFocused(hovered.get());
-            if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
-                this.setDragging(true);
+        pressed.release(event.button());
+        for (GuiEventListener child : children()) {
+            if (child.mouseClicked(event, doubleClick)) {
+                if (minecraft.gui.screen() == this && super.children().contains(child)) {
+                    pressed.press(event.button(), child);
+                    setFocused(child);
+                    if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+                        setDragging(true);
+                        // Track ingredient drags without dispatching a second click to the overlay.
+                        if (REIRuntime.getInstance().isOverlayVisible()
+                                && getOverlay().getDraggingContext() instanceof GuiEventListener drag) {
+                            drag.mouseClicked(event, doubleClick);
+                        }
+                    }
+                }
+                return true;
             }
-            
-            if (getOverlay().mouseClicked(event, doubleClick)) handleFocuses(event.button());
-            return true;
         }
-        
-        return getOverlay().mouseClicked(event, doubleClick) && handleFocuses(event.button());
+        ScreenOverlay overlay = getOverlay();
+        if (!overlay.mouseClicked(event, doubleClick)) return false;
+        if (minecraft.gui.screen() == this) pressed.press(event.button(), overlay);
+        return handleFocuses(event.button());
     }
-    
+
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        return super.mouseReleased(event) || (getOverlay().mouseReleased(event) && handleFocuses(event.button()));
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) setDragging(false);
+        GuiEventListener target = pressed.release(event.button());
+        if (target == null) return false;
+        if (!(target instanceof ScreenOverlay) && event.button() == InputConstants.MOUSE_BUTTON_LEFT
+                && getOverlay().getDraggingContext() instanceof GuiEventListener drag) {
+            drag.mouseReleased(event);
+        }
+        return target.mouseReleased(event);
     }
-    
+
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double deltaX, double deltaY) {
         return super.mouseDragged(event, deltaX, deltaY) || (getOverlay().mouseDragged(event, deltaX, deltaY) && handleFocuses(event.button()));
@@ -501,14 +521,14 @@ public abstract class AbstractDisplayViewingScreen extends REIScreen implements 
             return true;
         if (ConfigObject.getInstance().getPreviousScreenKeybind().matchesKey(event.key(), event.keycode())) {
             if (REIRuntimeImpl.getInstance().hasLastDisplayScreen()) {
-                minecraft.setScreenAndShow(REIRuntimeImpl.getInstance().getLastDisplayScreen());
+                minecraft.gui.setScreen(REIRuntimeImpl.getInstance().getLastDisplayScreen());
             } else {
-                minecraft.setScreenAndShow(REIRuntime.getInstance().getPreviousScreen());
+                minecraft.gui.setScreen(REIRuntime.getInstance().getPreviousScreen());
             }
             return true;
         }
         if (this.minecraft.options.keyInventory.matches(event)) {
-            Minecraft.getInstance().setScreenAndShow(REIRuntime.getInstance().getPreviousScreen());
+            Minecraft.getInstance().gui.setScreen(REIRuntime.getInstance().getPreviousScreen());
             return true;
         }
         return false;

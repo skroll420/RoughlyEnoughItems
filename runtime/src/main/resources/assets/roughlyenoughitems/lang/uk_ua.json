@@ -519,7 +519,7 @@
   "config.roughlyenoughitems.configureCategories.visibility.true": "Увімкнено",
   "config.roughlyenoughitems.configureCategories.visibility.false": "Вимкнено",
   "config.rei.options.cheats.feature_enabled": "Дозволити режим видачі предметів",
-  "config.rei.options.cheats.feature_enabled.desc": "Увімкнення дозволяє видачу предметів у творчому режимі. Можна вибрати інший режим нижче. Вимкнення блокує видачу й видалення. Права сервера залишаються чинними.",
+  "config.rei.options.cheats.feature_enabled.desc": "Видача працює також у виживанні за наявності прав на /give. Щоб обмежити її творчим режимом, змініть режим нижче. Вимкнення блокує видачу й видалення.",
   "text.drimsrecipes.fork_author": "Автор форку: ",
   "text.drimsrecipes.about": "Про мод",
   "config.rei.value.filtering.force_local_recipes.hybrid": "Гібридний (експериментальний)"

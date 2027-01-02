@@ -98,6 +98,13 @@ public class ConfigOptionValueWidget {
         
         if (option.getEntry() instanceof OptionValueEntry.Selection<T> selection) {
             applySelection(access, option, selection, label, setText);
+        } else if (option.getEntry() instanceof OptionValueEntry.String) {
+            label.clickable().onClick($ -> {
+                access.closeMenu();
+                @SuppressWarnings("unchecked")
+                CompositeOption<String> field = (CompositeOption<String>) option;
+                Minecraft.getInstance().gui.setScreen(new StringOptionScreen(access, field));
+            });
         } else if (access.get(option) instanceof ModifierKeyCode) {
             applyKeycode(access, option, label, setText);
         } else if (option.getEntry() instanceof OptionValueEntry.Configure<T>) {

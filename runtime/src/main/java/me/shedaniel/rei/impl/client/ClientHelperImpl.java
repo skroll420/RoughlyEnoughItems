@@ -212,7 +212,12 @@ public class ClientHelperImpl implements ClientHelper {
             }
             menu.setCarried(copy.getValue().copy());
             return true;
-        } else if (NetworkManager.canServerReceive(grab ? RoughlyEnoughItemsNetwork.CREATE_ITEMS_GRAB_PACKET
+        }
+        // In integrated worlds a client mod can filter custom payloads even when the
+        // server advertises them. Plain inventory grants can use the normal command.
+        boolean commandGive = !grab && Minecraft.getInstance().hasSingleplayerServer()
+                && cheatedStack.getComponentsPatch().isEmpty();
+        if (!commandGive && NetworkManager.canServerReceive(grab ? RoughlyEnoughItemsNetwork.CREATE_ITEMS_GRAB_PACKET
                 : RoughlyEnoughItemsNetwork.CREATE_ITEMS_PACKET)) {
             AbstractContainerMenu menu = Minecraft.getInstance().player.containerMenu;
             if (grab && !menu.getCarried().isEmpty() && !ItemStack.isSameItemSameComponents(menu.getCarried(), cheatedStack)) {

@@ -311,7 +311,7 @@
   "config.rei.value.cheats.amount.reversed": "Reversed",
   "config.rei.options.groups.cheats.advanced": "Advanced",
   "config.rei.options.cheats.give_command": "Give Command",
-  "config.rei.options.cheats.give_command.desc": "The command invoked to cheat items when REI is not installed on the server. This may be useful if the server replaced the default /give command. Available placeholders: {item_name}, {item_identifier}, {count} and {player_name}.",
+  "config.rei.options.cheats.give_command.desc": "Click the command to edit it. Used for plain items in single-player Survival and on servers without item-giving support. Variables include {player_name}, {item_identifier}, {item_name} and {count}.",
   "config.rei.options.groups.layout.widgets": "Widgets",
   "config.rei.options.layout.search_field_location": "Search Field Location",
   "config.rei.options.layout.search_field_location.desc": "The location of the search field. By default, the search field is placed at the bottom center, which automatically moves to the side to make way for tall container screens.",

@@ -336,7 +336,7 @@
   "config.rei.value.cheats.amount.reversed": "Навпаки",
   "config.rei.options.groups.cheats.advanced": "Розширені",
   "config.rei.options.cheats.give_command": "Команда видачі",
-  "config.rei.options.cheats.give_command.desc": "Команда видачі предметів без серверного Drim's Recipes. Корисна, якщо сервер змінив /give. Змінні: {item_name}, {item_identifier}, {count}, {player_name}.",
+  "config.rei.options.cheats.give_command.desc": "Натисніть на команду, щоб змінити її. Використовується для звичайних предметів у виживанні в одиночній грі та на серверах без підтримки видачі. Змінні — {player_name}, {item_identifier}, {item_name}, {count}.",
   "config.rei.options.groups.layout.widgets": "Віджети",
   "config.rei.options.layout.search_field_location": "Розташування поля пошуку",
   "config.rei.options.layout.search_field_location.desc": "Типово поле пошуку розташоване внизу по центру й автоматично зміщується для високих меню контейнерів.",

@@ -37,3 +37,19 @@ private.properties
 Thumbs.db
 .DS_Store
 /.architectury-transformer/debug.log
+
+# Local credentials, launcher data and crash dumps
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+*.dmp
+*.hprof
+hs_err_pid*.log
+launcher_accounts.json
+launcher_profiles.json
+usercache.json
+**/crash-reports/
+**/logs/

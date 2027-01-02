@@ -14,9 +14,13 @@ concurrency:
 
 jobs:
   build:
+    env:
+      GRADLE_OPTS: --enable-native-access=ALL-UNNAMED
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v5
         with:
           java-version: '25'
@@ -69,3 +73,44 @@ jobs:
           name: DrimsRecipes-runtime-test-report
           path: runtime/build/reports/tests/test
           if-no-files-found: ignore
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/drims-recipes-26.3' && github.event.before == 'd1ed0195fc2d9f019d016739856e2280faa8782d' && github.event.head_commit.message == 'Release Drims Recipes 1.0.0 for Fabric 26.3'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: DrimsRecipes-26.3-Fabric
+          path: dist
+      - name: Publish tested JAR and SHA-256 on GitHub
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          file=DrimsRecipes-1.0.0.jar
+          test -s "$file"
+          sha256sum "$file" > "$file.sha256"
+          cat > notes.md <<'NOTES'
+          **Minecraft 26.3 · Fabric · Java 25**
+
+          First stable release of Drim's Recipes, a fork of Roughly Enough Items by shedaniel and contributors (MIT).
+
+          - Search items, browse recipes and uses, and save favorites in English or Ukrainian.
+          - Improved recipe navigation, local recipe reloads and Survival inventory grants. The give command can now be edited.
+          - Install Fabric API, Architectury API (22+), and Cloth Config with Fabric Loader 0.19+ for Minecraft 26.3. Replace the previous Drim's Recipes JAR and remove the original REI.
+          - Item grants require permission. Hybrid recipe sync is experimental.
+
+          **Українська**
+
+          Перший стабільний випуск. Виправлено переходи між рецептами й видачу звичайних блоків у виживанні. Додано редактор команди та українську локалізацію.
+
+          Встановіть Fabric API, Architectury API 22+ і Cloth Config. Замініть попередній JAR у папці `mods` і видаліть оригінальний REI. Для видачі в інвентар виберіть режим GIVE. У світі потрібен дозвіл на `/give`. Гібридна синхронізація рецептів залишається експериментальною.
+          NOTES
+          gh release create v1.0.0 "$file" "$file.sha256" --target "$GITHUB_SHA" --title "Drim's Recipes 1.0.0 · Fabric 26.3" --notes-file notes.md --latest
+          gh release view v1.0.0 --json assets,isDraft,isPrerelease,targetCommitish --jq . > release.json
+          jq -e --arg sha "$GITHUB_SHA" '(.isDraft == false) and (.isPrerelease == false) and (.targetCommitish == $sha) and ([.assets[].name] | sort == ["DrimsRecipes-1.0.0.jar","DrimsRecipes-1.0.0.jar.sha256"])' release.json

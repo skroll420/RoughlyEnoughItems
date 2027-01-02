@@ -8,7 +8,7 @@ plugins {
 import java.text.SimpleDateFormat
 
 def runNumber = System.getenv("GITHUB_RUN_NUMBER") ?: "9999"
-version = rootProject.base_version + "." + runNumber + (rootProject.unstable.toBoolean() ? "-alpha" : "")
+version = rootProject.base_version + (rootProject.unstable.toBoolean() ? "." + runNumber + "-alpha" : "")
 
 group = "dev.itdrim.drimsrecipes"
 

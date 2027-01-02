@@ -37,7 +37,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.resources.language.I18n;
 import me.shedaniel.rei.api.common.util.Pair;
-import net.minecraft.client.resources.language.I18n;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -101,7 +100,7 @@ public class CreditsScreen extends me.shedaniel.rei.impl.client.gui.screen.REISc
             );
         }).collect(Collectors.toList());
         int i = width - 80 - 6;
-        for (String line : String.format("§lDrim's Recipes (v%s)\n%fork_author%\n§7Based on Roughly Enough Items by shedaniel and contributors.\n§7Fork development assisted by generative AI.\n\n§lLanguage Translation\n%s\n\n§lLicense\n§7Drim's Recipes includes code from Roughly Enough Items and is licensed under MIT.", Platform.getMod("drimsrecipes").getVersion(), "%translators%").split("\n"))
+        for (String line : ("§lDrim's Recipes (v" + Platform.getMod("drimsrecipes").getVersion() + ")\n%fork_author%\n§7Based on Roughly Enough Items by shedaniel and contributors.\n§7Fork development assisted by generative AI.\n\n§lLanguage Translation\n%translators%\n\n§lLicense\n§7Drim's Recipes includes code from Roughly Enough Items and is licensed under MIT.").split("\n"))
             if (line.equals("%fork_author%")) {
                 Component author = Component.translatable("text.drimsrecipes.fork_author")
                         .withStyle(ChatFormatting.GRAY)
@@ -132,7 +131,7 @@ public class CreditsScreen extends me.shedaniel.rei.impl.client.gui.screen.REISc
                 }
             } else entryListWidget.creditsAddEntry(new TextCreditsItem(Component.literal(line)));
         entryListWidget.creditsAddEntry(new TextCreditsItem(Component.empty()));
-        entryListWidget.creditsAddEntry(new CreditsEntryListWidget.LinkItem(Component.literal("Drim's Recipes on GitHub."), "https://github.com/skroll420/RoughlyEnoughItems/tree/drims-recipes-26.3", entryListWidget.getItemWidth(), false));
+        entryListWidget.creditsAddEntry(new CreditsEntryListWidget.LinkItem(Component.literal("Drim's Recipes on GitHub."), "https://github.com/itdrim/RoughlyEnoughItems/tree/drims-recipes-26.3", entryListWidget.getItemWidth(), false));
         entryListWidget.creditsAddEntry(new CreditsEntryListWidget.LinkItem(Component.literal("Original REI project on CurseForge."), "https://www.curseforge.com/minecraft/mc-mods/roughly-enough-items", entryListWidget.getItemWidth(), false));
         entryListWidget.creditsAddEntry(new CreditsEntryListWidget.LinkItem(Component.literal("Support the original REI author on Patreon."), "https://patreon.com/shedaniel", entryListWidget.getItemWidth(), true));
         entryListWidget.creditsAddEntry(new TextCreditsItem(Component.empty()));
@@ -145,7 +144,7 @@ public class CreditsScreen extends me.shedaniel.rei.impl.client.gui.screen.REISc
                     .getDeclaredMethod("fillTranslators", Exception[].class, List.class)
                     .invoke(null, exception, translators);
         } catch (IllegalAccessException | ClassNotFoundException | NoSuchMethodException | InvocationTargetException e) {
-            throw new RuntimeException(e);
+            exception[0] = e;
         }
     }
     

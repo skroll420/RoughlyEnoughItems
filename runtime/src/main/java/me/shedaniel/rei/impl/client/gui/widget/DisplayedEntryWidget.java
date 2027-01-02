@@ -26,6 +26,7 @@ package me.shedaniel.rei.impl.client.gui.widget;
 import com.mojang.blaze3d.platform.InputConstants;
 import me.shedaniel.math.Point;
 import me.shedaniel.rei.api.client.ClientHelper;
+import me.shedaniel.rei.impl.client.ClientHelperImpl;
 import me.shedaniel.rei.api.client.config.ConfigObject;
 import me.shedaniel.rei.api.client.gui.config.ItemCheatingMode;
 import me.shedaniel.rei.api.client.gui.screen.DisplayScreen;
@@ -80,7 +81,8 @@ public abstract class DisplayedEntryWidget extends EntryWidget {
                     }
                     entry.<ItemStack>castValue().setCount(!all ? 1 : entry.<ItemStack>castValue().getMaxStackSize());
                 }
-                return ClientHelper.getInstance().tryCheatingEntry(entry);
+                boolean grab = ConfigObject.getInstance().isGrabbingItems() && !event.hasShiftDown();
+                return ClientHelperImpl.getInstance().tryCheatingEntry(entry, grab);
             }
         }
         
@@ -89,6 +91,8 @@ public abstract class DisplayedEntryWidget extends EntryWidget {
     
     @Override
     public boolean cancelDeleteItems(EntryStack<?> stack) {
+        if (interactable && minecraft.hasShiftDown() && !minecraft.hasControlDown() && !getCurrentEntry().isEmpty())
+            return true;
         if (!interactable || !ConfigObject.getInstance().isGrabbingItems())
             return super.cancelDeleteItems(stack);
         if (ClientHelper.getInstance().isCheating() && !Minecraft.getInstance().hasControlDown() && !(Minecraft.getInstance().gui.screen() instanceof DisplayScreen)) {

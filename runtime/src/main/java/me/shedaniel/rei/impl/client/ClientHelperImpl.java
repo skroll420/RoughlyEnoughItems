@@ -195,6 +195,10 @@ public class ClientHelperImpl implements ClientHelper {
     
     @Override
     public boolean tryCheatingEntry(EntryStack<?> stack) {
+        return tryCheatingEntry(stack, ConfigObject.getInstance().isGrabbingItems());
+    }
+
+    public boolean tryCheatingEntry(EntryStack<?> stack, boolean grab) {
         if (!isCheating()) return false;
         if (stack.getType() != VanillaEntryTypes.ITEM)
             return false;
@@ -202,8 +206,8 @@ public class ClientHelperImpl implements ClientHelper {
         if (Minecraft.getInstance().player == null) return false;
         if (Minecraft.getInstance().player.getInventory() == null) return false;
         ItemStack cheatedStack = entry.getValue().copy();
-        if (canUseVanillaCreativeInventory()) {
-            if (!ConfigObject.getInstance().isGrabbingItems()) {
+        if (canUseVanillaCreativeInventory() && (!grab || Minecraft.getInstance().gui.screen() instanceof CreativeModeInventoryScreen)) {
+            if (!grab) {
                 return giveCreativeItems(cheatedStack);
             }
             AbstractContainerMenu menu = Minecraft.getInstance().player.containerMenu;
@@ -218,11 +222,11 @@ public class ClientHelperImpl implements ClientHelper {
         } else if (ClientHelperImpl.getInstance().canUsePackets()) {
             AbstractContainerMenu menu = Minecraft.getInstance().player.containerMenu;
             EntryStack<ItemStack> copy = entry.copy();
-            if (!menu.getCarried().isEmpty() && !EntryStacks.equalsExact(EntryStacks.of(menu.getCarried()), copy)) {
+            if (grab && !menu.getCarried().isEmpty() && !EntryStacks.equalsExact(EntryStacks.of(menu.getCarried()), copy)) {
                 return false;
             }
             try {
-                NetworkManager.sendToServer(ConfigObject.getInstance().isGrabbingItems() ? new REIPackets.CreateItemsGrab(cheatedStack) : new REIPackets.CreateItems(cheatedStack));
+                NetworkManager.sendToServer(grab ? new REIPackets.CreateItemsGrab(cheatedStack) : new REIPackets.CreateItems(cheatedStack));
                 return true;
             } catch (Exception exception) {
                 return false;
@@ -250,8 +254,7 @@ public class ClientHelperImpl implements ClientHelper {
         Minecraft client = Minecraft.getInstance();
         return client.player != null && client.gameMode != null
                 && client.player.hasInfiniteMaterials()
-                && client.gameMode.getPlayerMode() == net.minecraft.world.level.GameType.CREATIVE
-                && client.gui.screen() instanceof CreativeModeInventoryScreen;
+                && client.gameMode.getPlayerMode() == net.minecraft.world.level.GameType.CREATIVE;
     }
 
     private void setCreativeInventorySlot(int index, ItemStack stack) {
@@ -292,7 +295,7 @@ public class ClientHelperImpl implements ClientHelper {
         EntryStack<ItemStack> entry = (EntryStack<ItemStack>) e;
         if (Minecraft.getInstance().player == null) return false;
         if (Minecraft.getInstance().player.getInventory() == null) return false;
-        if (canUseVanillaCreativeInventory() && hotbarSlotId >= 0 && hotbarSlotId < 9) {
+        if (canUseVanillaCreativeInventory() && Minecraft.getInstance().gui.screen() instanceof CreativeModeInventoryScreen && hotbarSlotId >= 0 && hotbarSlotId < 9) {
             AbstractContainerMenu menu = Minecraft.getInstance().player.containerMenu;
             EntryStack<ItemStack> stack = entry.copy();
             if (menu.getCarried().isEmpty()) {

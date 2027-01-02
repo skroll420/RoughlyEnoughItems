@@ -594,7 +594,7 @@ public class ConfigObjectImpl implements ConfigObject, ConfigData {
         public KeyBindings keyBindings = new KeyBindings();
         @Comment("Declares whether REI is visible.")
         public boolean overlayVisible = true;
-        public ItemCheatingStyle cheatingStyle = ItemCheatingStyle.GRAB;
+        public ItemCheatingStyle cheatingStyle = ItemCheatingStyle.GIVE;
     }
     
     public static class KeyBindings {

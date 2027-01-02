@@ -242,7 +242,7 @@ public interface AllREIConfigOptions {
         i.basics.cheatFeatureEnabled = v;
         if (!v) i.basics.cheating = CheatingMode.OFF;
     }).enabledDisabled();
-    CompositeOption<CheatingMode> CHEATS_MODE = make("cheats.mode", i -> i.basics.cheating, (i, v) -> i.basics.cheating = v)
+    CompositeOption<CheatingMode> CHEATS_MODE = make("cheats.mode", i -> i.basics.cheating, (i, v) -> i.basics.cheating = i.basics.cheatFeatureEnabled ? v : CheatingMode.OFF)
             .enumOptions();
     CompositeOption<ItemCheatingStyle> CHEATS_METHOD = make("cheats.method", i -> i.basics.cheatingStyle, (i, v) -> i.basics.cheatingStyle = v)
             .enumOptions();

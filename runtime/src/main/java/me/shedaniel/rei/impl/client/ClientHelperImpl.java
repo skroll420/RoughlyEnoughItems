@@ -202,7 +202,10 @@ public class ClientHelperImpl implements ClientHelper {
         if (Minecraft.getInstance().player == null) return false;
         if (Minecraft.getInstance().player.getInventory() == null) return false;
         ItemStack cheatedStack = entry.getValue().copy();
-        if (ConfigObject.getInstance().isGrabbingItems() && Minecraft.getInstance().gui.screen() instanceof CreativeModeInventoryScreen) {
+        if (canUseVanillaCreativeInventory()) {
+            if (!ConfigObject.getInstance().isGrabbingItems()) {
+                return giveCreativeItems(cheatedStack);
+            }
             AbstractContainerMenu menu = Minecraft.getInstance().player.containerMenu;
             EntryStack<ItemStack> copy = entry.copy();
             if (!menu.getCarried().isEmpty() && EntryStacks.equalsExact(EntryStacks.of(menu.getCarried()), copy)) {
@@ -241,6 +244,46 @@ public class ClientHelperImpl implements ClientHelper {
         }
     }
     
+    // Use Minecraft's normal creative inventory protocol, never a client-only ghost item.
+    // The server still validates creative-mode permissions.
+    private boolean canUseVanillaCreativeInventory() {
+        Minecraft client = Minecraft.getInstance();
+        return client.player != null && client.gameMode != null
+                && client.player.hasInfiniteMaterials()
+                && client.gameMode.getPlayerMode() == net.minecraft.world.level.GameType.CREATIVE
+                && client.gui.screen() instanceof CreativeModeInventoryScreen;
+    }
+
+    private void setCreativeInventorySlot(int index, ItemStack stack) {
+        Minecraft client = Minecraft.getInstance();
+        client.player.getInventory().setItem(index, stack);
+        client.gameMode.handleCreativeModeItemAdd(stack, index < 9 ? 36 + index : index);
+        client.player.inventoryMenu.broadcastChanges();
+    }
+
+    private boolean giveCreativeItems(ItemStack requested) {
+        if (requested.isEmpty()) return false;
+        Minecraft client = Minecraft.getInstance();
+        int remaining = requested.getCount();
+        // Fill matching stacks first, then empty main inventory/hotbar slots.
+        for (int pass = 0; pass < 2 && remaining > 0; pass++) {
+            for (int slot = 0; slot < 36 && remaining > 0; slot++) {
+                ItemStack existing = client.player.getInventory().getItem(slot);
+                if (pass == 0 ? existing.isEmpty() || !ItemStack.isSameItemSameComponents(existing, requested) : !existing.isEmpty()) {
+                    continue;
+                }
+                int count = existing.isEmpty() ? 0 : existing.getCount();
+                int added = Math.min(remaining, requested.getMaxStackSize() - count);
+                if (added <= 0) continue;
+                ItemStack result = requested.copy();
+                result.setCount(count + added);
+                setCreativeInventorySlot(slot, result);
+                remaining -= added;
+            }
+        }
+        return remaining < requested.getCount();
+    }
+
     @Override
     public boolean tryCheatingEntryTo(EntryStack<?> e, int hotbarSlotId) {
         if (!isCheating()) return false;
@@ -249,12 +292,11 @@ public class ClientHelperImpl implements ClientHelper {
         EntryStack<ItemStack> entry = (EntryStack<ItemStack>) e;
         if (Minecraft.getInstance().player == null) return false;
         if (Minecraft.getInstance().player.getInventory() == null) return false;
-        if (Minecraft.getInstance().gameMode != null && Minecraft.getInstance().gui.screen() instanceof CreativeModeInventoryScreen) {
+        if (canUseVanillaCreativeInventory() && hotbarSlotId >= 0 && hotbarSlotId < 9) {
             AbstractContainerMenu menu = Minecraft.getInstance().player.containerMenu;
             EntryStack<ItemStack> stack = entry.copy();
             if (menu.getCarried().isEmpty()) {
-                Minecraft.getInstance().player.getInventory().setItem(hotbarSlotId, stack.getValue().copy());
-                Minecraft.getInstance().player.inventoryMenu.broadcastChanges();
+                setCreativeInventorySlot(hotbarSlotId, stack.getValue().copy());
                 return true;
             }
         }

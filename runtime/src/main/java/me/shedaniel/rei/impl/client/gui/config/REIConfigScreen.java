@@ -442,7 +442,22 @@ public class REIConfigScreen extends me.shedaniel.rei.impl.client.gui.screen.REI
     
     @Override
     public <T> void set(CompositeOption<T> option, T value) {
-        ((Map<String, Object>) getOptions()).put(option.getId(), value);
+        Map<String, Object> values = (Map<String, Object>) getOptions();
+        values.put(option.getId(), value);
+        String master = "cheats.feature_enabled";
+        String mode = "cheats.mode";
+        // Keep the opt-in and mode coherent, even when edits are still pending.
+        if (option.getId().equals(master) && values.containsKey(mode)) {
+            if (Boolean.FALSE.equals(value)) {
+                values.put(mode, me.shedaniel.rei.api.client.gui.config.CheatingMode.OFF);
+            } else if (Boolean.TRUE.equals(value) && values.get(mode) == me.shedaniel.rei.api.client.gui.config.CheatingMode.OFF) {
+                values.put(mode, me.shedaniel.rei.api.client.gui.config.CheatingMode.WHEN_CREATIVE);
+            }
+        } else if (option.getId().equals(mode) && values.containsKey(master)
+                && value instanceof me.shedaniel.rei.api.client.gui.config.CheatingMode selected
+                && selected != me.shedaniel.rei.api.client.gui.config.CheatingMode.OFF) {
+            values.put(master, true);
+        }
     }
     
     @Override

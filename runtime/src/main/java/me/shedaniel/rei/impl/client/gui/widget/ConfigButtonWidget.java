@@ -95,9 +95,16 @@ public class ConfigButtonWidget {
     private static Collection<FavoriteMenuEntry> menuEntries() {
         ConfigObjectImpl config = ConfigManagerImpl.getInstance().getConfig();
         return List.of(
+                ToggleMenuEntry.of(Component.translatable("config.rei.options.cheats.feature_enabled"),
+                        () -> config.basics.cheatFeatureEnabled,
+                        enabled -> {
+                            config.basics.cheatFeatureEnabled = enabled;
+                            config.basics.cheating = enabled ? me.shedaniel.rei.api.client.gui.config.CheatingMode.WHEN_CREATIVE : me.shedaniel.rei.api.client.gui.config.CheatingMode.OFF;
+                            ConfigManager.getInstance().saveConfig();
+                        }),
                 ToggleMenuEntry.of(Component.translatable("text.rei.cheating"),
                         config::isCheating,
-                        config::setCheating
+                        ClientHelper.getInstance()::setCheating
                 ).withActive(() -> config.basics.cheatFeatureEnabled),
                 new EmptyMenuEntry(4),
                 new TextMenuEntry(() -> {

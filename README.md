@@ -1,82 +1,151 @@
+<div align="center">
+
+<img src="fabric/src/main/resources/assets/drimsrecipes/icon.png" width="96" height="96" alt="Drim's Recipes">
+
 # Drim's Recipes
 
-**English** | [Українська](#українська)
+**Minecraft 26.3 · Fabric · Java 25**
 
-[Twitch: itDrim](https://www.twitch.tv/itdrim) · [Builds](https://github.com/itdrim/DrimsRecipes/actions) · [Releases](https://github.com/itdrim/DrimsRecipes/releases/latest)
+[**English**](#english)　·　[**Українська**](#українська)
 
-A Minecraft 26.3 Fabric recipe viewer maintained by itDrim, derived from [Roughly Enough Items (REI)](https://github.com/shedaniel/RoughlyEnoughItems/tree/26.3).
+[Download 1.0.0 · Завантажити JAR](https://github.com/itdrim/DrimsRecipes/releases/download/v1.0.0/DrimsRecipes-1.0.0.jar)　·　[Releases](https://github.com/itdrim/DrimsRecipes/releases)　·　[Issues](https://github.com/itdrim/DrimsRecipes/issues)
 
-## Project leadership
+</div>
 
-- **itDrim** — founder, owner and maintainer of the Drim's Recipes fork; project direction and in-game testing.
-- **shedaniel and REI contributors** — authors of the original Roughly Enough Items code and assets.
-- The fork's modifications have been developed with substantial generative AI assistance, as disclosed below.
+---
 
-## Features
+## English
 
-- REI's inventory overlay, search, favorites and configurable recipe screens.
-- Client-local recipe loading by default, including brewing recipes.
-- Local recipe tags are isolated from server tags. Local numeric recipe IDs are not used for server recipe transfer.
-- Dark theme, continuous scrolling, bottom-side search and a hidden item panel until searching by default (all configurable).
-- Ukrainian locale covering the English translation keys.
+**Drim's Recipes** lets you look up recipes without leaving your inventory. Hover over a chest to see how to craft it, then hover over a plank to find everything you can make with it. Save the items you use most as favorites.
 
-## Experimental hybrid recipe mode
+This Fabric fork of [Roughly Enough Items](https://github.com/shedaniel/RoughlyEnoughItems) loads recipes on your client by default. You can browse crafting and brewing recipes even when the server doesn't have Drim's Recipes installed.
 
-The default Local mode is unchanged. In Settings → Filtering → Advanced → Recipe source, select Hybrid (experimental) and reconnect to the server. Hybrid retains successfully decoded vanilla recipe-book updates and REI server display packets for the current connection, restores them after local reloads, and clears its cache on disconnect. Existing display merging can hide equivalent recipes when enabled and supported by the category. No new recipe-sync packets or channels are introduced. This cannot prevent a Fabric API decoder failure before a packet reaches the mod, or discover server recipes that are never transmitted.
+[Install](#installation) · [Search and controls](#search-and-controls) · [Multiplayer](#multiplayer) · [Item grants](#item-grants) · [Build and credits](#build-and-credits)
 
-## Installation
+### Installation
 
-Minecraft 26.3, Java 25, Fabric Loader, Fabric API, Architectury API and Cloth Config. Remove the original REI before installing. The mod is intended for use on the client; server installation is not required for locally available recipes.
+1. Use **Minecraft 26.3**, **Java 25** and [Fabric Loader](https://fabricmc.net/use/installer/) **0.19.0 or newer**.
+2. Download versions of [Fabric API](https://modrinth.com/mod/fabric-api), [Architectury API](https://modrinth.com/mod/architectury-api) **22.0.0+** and [Cloth Config](https://modrinth.com/mod/cloth-config) built for **Fabric 26.3**.
+3. Put the three dependencies and [DrimsRecipes-1.0.0.jar](https://github.com/itdrim/DrimsRecipes/releases/tag/v1.0.0) in your instance's `mods` folder. Remove the original REI and any older Drim's Recipes JAR before launching.
 
-## Limitations and testing
+> [!TIP]
+> **Empty item list?** Open your inventory and type `stone` in the search field at the bottom. By default, the item panel stays hidden until you search. You can change this behavior, the dark theme, continuous scrolling and search bar position in settings.
 
-Server-only plugin recipes or custom datapacks absent from the client cannot be reconstructed without server support. Local displays do not guarantee that a server permits crafting. Hybrid mode remains experimental. Item grants require permission to use /give.
+### Search and controls
 
-## Build
+Try `minecraft:chest` for an item ID, `@minecraft` for a mod or `$planks` for an item tag. Hover over an item before using the default shortcuts.
 
-Run `gradlew.bat :fabric:build` on Java 25 or use GitHub Actions. The installable Fabric jar is under `fabric/build/libs/`. No upstream Modrinth or CurseForge publication targets are configured for Fabric.
+| Key | Action |
+| :---: | --- |
+| <kbd>R</kbd> | Show recipes that make this item |
+| <kbd>U</kbd> | Show recipes that use this item |
+| <kbd>A</kbd> | Add or remove a favorite |
+| <kbd>Backspace</kbd> | Return to the previous recipe screen |
 
-## Attribution and disclosures
+### Multiplayer
 
-Original REI code and assets: shedaniel and REI contributors (MIT). Tag isolation adapted from REI PR [#2125](https://github.com/shedaniel/RoughlyEnoughItems/pull/2125) by NineOfGaming, with attribution to JEI/mezz retained in the source. Original license and source notices are preserved.
+| Recipe source | What you see |
+| --- | --- |
+| **Local** · default | Recipes available to your client. The mod keeps local recipe tags separate from server tags. |
+| **Auto** | Uses local recipes until the server sends its REI recipe list. |
+| **Server** | Shows only recipes sent by the server, with no local fallback. |
+| **Hybrid** · experimental | Local recipes plus compatible updates from the vanilla recipe book and REI server packets. The mod keeps these updates through local reloads and clears them on disconnect. |
 
-Generative AI assisted with fork code changes, translations, documentation and testing guidance. This disclosure describes the fork, not the original REI project's development. This project is not affiliated with or endorsed by REI's original author.
+Choose a mode in **Settings → Filtering → Advanced → Recipe source** and reconnect to apply it. Server-only recipes can be missing if the server never sends them. The server decides whether you can craft an item.
+
+### Item grants
+
+Item grants are **off by default**. For Survival, enable commands in your world or make sure you have permission to use `/give` on the server.
+
+1. In **Cheats**, turn on **Enable item cheat feature**. Set **Mode** to enabled for Survival as well as Creative.
+2. Set **Method → Give** to send items to your inventory. **Grab** places them on the cursor.
+3. Click an item for one, or hold <kbd>Shift</kbd> while clicking for a stack with the default amount setting.
+
+If your server uses a custom command, click **Cheats → Advanced → Give Command** to edit the template. The default is `/give {player_name} {item_identifier}{nbt} {count}`.
+
+### Build and credits
+
+<details>
+<summary>Build from source, report a bug or check attribution</summary>
+
+Run `./gradlew :fabric:build :runtime:test` with Java 25, or `gradlew.bat :fabric:build :runtime:test` on Windows. The installable JAR is in `fabric/build/libs/`. Skip files ending in `-raw.jar` or `-sources.jar`.
+
+[Check builds](https://github.com/itdrim/DrimsRecipes/actions) · [Report a bug](https://github.com/itdrim/DrimsRecipes/issues). Include versions, game mode and steps to reproduce. Remove private details from logs and screenshots.
+
+- [itDrim](https://www.twitch.tv/itdrim) founded and maintains the fork, directs development and tests it in game.
+- **shedaniel and REI contributors** created the original code and assets. The [MIT license](LICENSE) and original notices are preserved.
+- Tag isolation adapts [REI #2125](https://github.com/shedaniel/RoughlyEnoughItems/pull/2125) by NineOfGaming. The source retains credit to JEI and mezz.
+- Generative AI assisted with code, translations, documentation, test planning and the programmatically drawn in-game icon. The icon is intended for in-game use only. This independent fork has no official affiliation with or endorsement from the original REI author.
+
+</details>
+
+[Українська ↓](#українська)
+
+---
 
 ## Українська
 
-**Drim's Recipes** — форк Roughly Enough Items для Minecraft 26.3 (Fabric), орієнтований на локальний перегляд рецептів у багатокористувацькій грі.
+**Drim's Recipes** дає змогу переглядати рецепти прямо в інвентарі. Наведіть курсор на скриню, щоб дізнатися, як її зробити, а потім на дошку, щоб побачити, що ще можна з неї змайструвати. Предмети, якими часто користуєтеся, додавайте до обраного.
 
-### Можливості
+Цей форк [Roughly Enough Items](https://github.com/shedaniel/RoughlyEnoughItems) для Fabric за замовчуванням завантажує рецепти на вашому клієнті. Ви можете переглядати рецепти крафту й зіллєваріння, навіть якщо на сервері немає Drim's Recipes.
 
-- Знайомий інтерфейс REI: пошук, рецепти, використання предметів та обране.
-- Локальне завантаження крафтів і рецептів зіллєваріння за замовчуванням.
-- Локальні теги та ідентифікатори рецептів відокремлено від серверних.
-- Темна тема, безперервне прокручування, пошук збоку внизу та приховування списку предметів без пошуку за замовчуванням.
-- Українська локалізація, окремий перемикач видачі предметів, збережені адміністративні кнопки часу, погоди та режиму гри. Права визначає сервер.
-
-### Експериментальний гібридний режим
-
-Типовий локальний режим не змінено. У налаштуваннях → Фільтрація → Розширені → Джерело рецептів виберіть гібридний режим і перепідключіться. Він додає успішно декодовані рецепти із ванільної книги рецептів та серверних пакетів REI, зберігає їх під час перезавантаження каталогу й очищає кеш після виходу. Однакові рецепти об’єднуються в інтерфейсі, якщо увімкнено об’єднання та категорія його підтримує. Нових мережевих запитів або каналів не додається. Режим не може запобігти помилці декодування Fabric API до отримання пакета модом або відкрити рецепти, які сервер не передає.
+[Встановлення](#встановлення) · [Пошук і керування](#пошук-і-керування) · [Гра на сервері](#гра-на-сервері) · [Видача предметів](#видача-предметів) · [Збірка й авторство](#збірка-й-авторство)
 
 ### Встановлення
 
-1. Встановіть Minecraft 26.3, Java 25, Fabric Loader, Fabric API, Architectury API та Cloth Config.
-2. Вимкніть або видаліть оригінальний REI.
-3. Завантажте готовий JAR з розділу Releases або архів успішної збірки з Actions та помістіть JAR у папку `mods`.
+1. Виберіть **Minecraft 26.3**, **Java 25** і [Fabric Loader](https://fabricmc.net/use/installer/) **версії 0.19.0 або новішої**.
+2. Завантажте [Fabric API](https://modrinth.com/mod/fabric-api), [Architectury API](https://modrinth.com/mod/architectury-api) **22.0.0+** і [Cloth Config](https://modrinth.com/mod/cloth-config). Для кожної бібліотеки виберіть версію під **Fabric 26.3**.
+3. Покладіть три бібліотеки й [DrimsRecipes-1.0.0.jar](https://github.com/itdrim/DrimsRecipes/releases/tag/v1.0.0) у папку `mods` своєї збірки. Перед запуском приберіть оригінальний REI та попередні версії Drim's Recipes.
 
-### Обмеження
+> [!TIP]
+> **Список предметів порожній?** Відкрийте інвентар і введіть `камінь` у поле пошуку внизу. За замовчуванням панель предметів з’являється лише після початку пошуку. У налаштуваннях можна змінити цю поведінку, темну тему, безперервне прокручування та розташування поля пошуку.
 
-Власні рецепти серверних плагінів і пакети даних, яких немає на клієнті, можуть не відображатися. Локальний рецепт не гарантує можливості крафту на сервері. Гібридний режим залишається експериментальним. Для видачі предметів потрібен дозвіл на /give.
+### Пошук і керування
 
-### Авторство й ліцензія
+Спробуйте `minecraft:chest` для пошуку за ідентифікатором, `@minecraft` для пошуку за модом або `$planks` для пошуку за тегом. Щоб скористатися стандартними клавішами, наведіть курсор на предмет.
 
-- [itDrim](https://www.twitch.tv/itdrim) — засновник, власник і керівник форку, визначення напряму розвитку та тестування в грі.
-- [shedaniel та спільнота REI](https://github.com/shedaniel/RoughlyEnoughItems) — автори оригінального коду й ресурсів (MIT).
-- Виправлення ізоляції тегів адаптовано з PR #2125 NineOfGaming; зазначення JEI/mezz збережено в коді.
+| Клавіша | Дія |
+| :---: | --- |
+| <kbd>R</kbd> | Показати, як створити предмет |
+| <kbd>U</kbd> | Показати рецепти, у яких потрібен цей предмет |
+| <kbd>A</kbd> | Додати предмет до обраного або вилучити його звідти |
+| <kbd>Backspace</kbd> | Повернутися до попереднього екрана рецептів |
 
-Розробка змін форку, перекладів та документації здійснюється із суттєвою допомогою генеративного ШІ. Оригінальне авторство та ліцензійні повідомлення збережені. Проєкт не є офіційною версією REI та не заявляє про схвалення його автора.
+### Гра на сервері
 
+| Джерело рецептів | Що відображається |
+| --- | --- |
+| **Локальний (типовий)** | Рецепти, доступні на вашому клієнті. Мод зберігає локальні теги рецептів окремо від серверних. |
+| **Авто** | Мод використовує локальні рецепти, доки сервер не надішле список рецептів REI. |
+| **Серверний** | У каталозі є лише рецепти, які надіслав сервер. |
+| **Гібридний (експериментальний)** | Локальні рецепти й сумісні оновлення зі стандартної книги рецептів та серверних пакетів REI. Мод зберігає ці оновлення під час перезавантаження каталогу й очищає їх після виходу із сервера. |
 
-### Icon / Іконка
+Виберіть режим у меню **Налаштування → Фільтрація → Розширені → Джерело рецептів**. Щоб зміни набули чинності, під’єднайтеся до сервера знову. Якщо сервер не передає власні рецепти, вони можуть не з’явитися в каталозі. Чи можна створити предмет, визначає сервер.
 
-The bundled in-game icon is AI-assisted pixel art generated programmatically for this fork. It is not intended for use as a Modrinth project-page image. / Вбудовану ігрову піксельну іконку створено програмно за допомогою ШІ для цього форку. Вона не призначена для сторінки проєкту на Modrinth.
+### Видача предметів
+
+За замовчуванням видачу **вимкнено**. Для виживання увімкніть команди у своєму світі або переконайтеся, що на сервері маєте дозвіл на `/give`.
+
+1. У розділі **Чити** увімкніть **Дозволити режим видачі предметів**. У полі **Режим** увімкніть видачу також для виживання.
+2. Виберіть **Спосіб → Видача**, щоб отримувати предмети в інвентар. **Захоплення** кладе предмет під курсор.
+3. За стандартних налаштувань звичайне клацання дає один предмет, а клацання з <kbd>Shift</kbd> — цілий стос.
+
+Якщо на сервері діє інша команда, відкрийте **Чити → Розширені → Команда видачі** й натисніть на шаблон, щоб змінити його. Стандартний шаблон — `/give {player_name} {item_identifier}{nbt} {count}`.
+
+### Збірка й авторство
+
+<details>
+<summary>Як зібрати мод, повідомити про помилку та переглянути авторство</summary>
+
+З Java 25 виконайте `./gradlew :fabric:build :runtime:test`, а у Windows — `gradlew.bat :fabric:build :runtime:test`. Готовий JAR з’явиться в `fabric/build/libs/`. Для гри виберіть файл без суфіксів `-raw.jar` та `-sources.jar`.
+
+[Перевірити збірки](https://github.com/itdrim/DrimsRecipes/actions) · [Повідомити про помилку](https://github.com/itdrim/DrimsRecipes/issues). Вкажіть версії, режим гри й кроки для відтворення проблеми. Приберіть приватні дані з журналів і знімків екрана.
+
+- [itDrim](https://www.twitch.tv/itdrim) заснував і підтримує форк, визначає напрям розробки й тестує мод у грі.
+- **shedaniel та учасники REI** створили оригінальний код і ресурси. [Ліцензію MIT](LICENSE) та згадки про авторів збережено.
+- Ізоляцію тегів адаптовано з [REI #2125](https://github.com/shedaniel/RoughlyEnoughItems/pull/2125) від NineOfGaming. У коді збережено згадки про JEI та mezz.
+- Генеративний ШІ допомагав із кодом, перекладами, документацією, плануванням тестів і програмним створенням ігрової іконки. Іконка призначена для гри й не розрахована на сторінку Modrinth. Це незалежний форк без офіційного зв’язку з автором REI чи його схвалення.
+
+</details>
+
+[↑ English](#english)
